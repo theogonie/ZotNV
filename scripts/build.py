@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the reproducible Note Explorer XPI with the Python standard library."""
+"""Build the reproducible ZotNV XPI with the Python standard library."""
 import hashlib
 import json
 from pathlib import Path
@@ -11,6 +11,8 @@ RUNTIME_FILES = (
     "explorer.css",
     "explorer.js",
     "highlight.js",
+    "icons/icon-48.png",
+    "icons/icon-96.png",
     "locale/en-US/note-explorer.ftl",
     "locale/fr-FR/note-explorer.ftl",
     "manifest.json",
@@ -21,7 +23,7 @@ RUNTIME_FILES = (
     "store.js",
     "strings.js",
 )
-RELEASES = "https://github.com/theochass/ZoteroNoteExplorer/releases"
+RELEASES = "https://github.com/theochass/ZotNV/releases"
 
 
 def add_file(archive, path, name):
@@ -40,7 +42,7 @@ def build():
     version = manifest["version"]
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
-    target = dist / f"ZoteroNoteExplorer-{version}.xpi"
+    target = dist / f"ZotNV-{version}.xpi"
     with zipfile.ZipFile(target, "w") as archive:
         for name in sorted(RUNTIME_FILES):
             add_file(archive, ROOT / name, name)

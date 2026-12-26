@@ -173,7 +173,7 @@ def main():
 
     with open(os.path.join(REPO, "manifest.json"), encoding="utf-8") as handle:
         version = json.load(handle)["version"]
-    xpi = os.path.join(REPO, "dist", "ZoteroNoteExplorer-%s.xpi" % version)
+    xpi = os.path.join(REPO, "dist", "ZotNV-%s.xpi" % version)
     subprocess.run([sys.executable, os.path.join(REPO, "scripts", "build.py")], check=True, stdout=subprocess.DEVNULL)
     if not os.path.exists(options.zotero) and not shutil.which(options.zotero):
         sys.exit("Zotero was not found at %s: give its path with --zotero" % options.zotero)
@@ -213,7 +213,7 @@ def main():
         ready = evaluate(port, root, constants, "await Zotero.uiReadyPromise; return [Zotero.version, Zotero.locale, Services.appinfo.OS];", 120)
         if not ready.get("ok"):
             sys.exit("Zotero could not be driven: %s" % ready.get("error"))
-        print("Zotero %s, %s, %s; Note Explorer %s" % (*ready["value"], version))
+        print("Zotero %s, %s, %s; ZotNV %s" % (*ready["value"], version))
         for path in sorted(glob.glob(os.path.join(HERE, "checks", "*.js"))):
             name = os.path.basename(path)
             # The first check installs the plugin: it always runs.

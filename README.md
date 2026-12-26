@@ -1,4 +1,8 @@
-# Note Explorer pour Zotero
+<img src="icons/icon.svg" width="96" height="96" align="right" alt="Logo de ZotNV : une loupe sur des lignes d'écriture">
+
+# ZotNV
+
+*Anciennement « Note Explorer » : seul le nom change (NV comme Notational Velocity). L'extension se met à jour d'elle-même, et les réglages sont conservés.*
 
 **Français** · [English](README.en.md)
 
@@ -12,7 +16,7 @@ Les captures de cette page montrent des notes fictives, dans un profil Zotero de
 
 Il faut Zotero 10.
 
-1. Télécharger `ZoteroNoteExplorer-0.4.0.xpi` depuis la page [Releases](https://github.com/theochass/ZoteroNoteExplorer/releases) du dépôt, ou le construire (voir [Développement](#développement)).
+1. Télécharger `ZotNV-0.4.1.xpi` depuis la page [Releases](https://github.com/theochass/ZotNV/releases) du dépôt, ou le construire (voir [Développement](#développement)).
 2. Dans Zotero : **Outils → Extensions**, roue dentée, **Install Plugin From File…**, puis choisir le fichier.
 
 L'explorateur s'ouvre ensuite par **Outils → Explorateur de notes**, par le bouton en forme de note à droite de la barre d'onglets, ou par ⇧⌘E (Ctrl+Maj+E sous Windows et Linux).
@@ -156,9 +160,9 @@ L'explorateur suit le thème clair ou sombre de Zotero.
 
 ### Préférences
 
-Le panneau **Note Explorer** des réglages de Zotero réunit les réglages durables. Chacun s'applique aussitôt, sans redémarrer.
+Le panneau **ZotNV** des réglages de Zotero réunit les réglages durables. Chacun s'applique aussitôt, sans redémarrer.
 
-![Le panneau Note Explorer des réglages de Zotero](docs/images/preferences.png)
+![Le panneau ZotNV des réglages de Zotero](docs/images/preferences.png)
 
 - **Contenu de la liste** : notes rattachées, toutes les bibliothèques (les mêmes choix que dans le menu ⋯).
 - **Recherche** : orthographes proches, surlignage des mots cherchés dans la note ouverte.
@@ -214,7 +218,7 @@ Le plugin n'a aucune dépendance. Python 3 sert à construire le paquet, Node.js
 
 ```sh
 node --test tests/*.test.cjs    # tests unitaires, sans Zotero
-python3 scripts/build.py        # construit dist/ZoteroNoteExplorer-<version>.xpi, updates.json et SHA256SUMS.txt
+python3 scripts/build.py        # construit dist/ZotNV-<version>.xpi, updates.json et SHA256SUMS.txt
 python3 tests/runtime/run.py    # vérifications dans un vrai Zotero
 ```
 
@@ -238,6 +242,7 @@ Le lanceur n'a été essayé que sous macOS. C'est le moyen le plus rapide de sa
 | `store.js` | copie en mémoire des notes, tenue à jour par les notifications de Zotero |
 | `strings.js` | textes de l'interface, en français et en anglais |
 | `prefs.js`, `prefs.xhtml`, `locale/` | valeurs par défaut, panneau de préférences et ses textes |
+| `icons/` | le logo : le dessin (`icon.svg`) et les deux tailles que Zotero affiche dans la liste des extensions |
 | `tests/runtime/` | vérifications dans un vrai Zotero |
 
 Les notes sont lues une fois à l'ouverture de l'onglet, puis la recherche se fait en mémoire ; rien n'est écrit en dehors des notes elles-mêmes, des préférences du plugin et du fichier d'historique des conversions.

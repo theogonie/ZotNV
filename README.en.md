@@ -1,4 +1,8 @@
-# Note Explorer for Zotero
+<img src="icons/icon.svg" width="96" height="96" align="right" alt="ZotNV's logo: a magnifying glass over lines of writing">
+
+# ZotNV
+
+*Formerly "Note Explorer": only the name changes (NV as in Notational Velocity). The plugin updates itself and keeps its settings.*
 
 [Français](README.md) · **English**
 
@@ -12,7 +16,7 @@ The captures on this page show fictional notes in a test Zotero profile, with Zo
 
 Zotero 10 is required.
 
-1. Download `ZoteroNoteExplorer-0.4.0.xpi` from the repository's [Releases](https://github.com/theochass/ZoteroNoteExplorer/releases) page, or build it (see [Development](#development)).
+1. Download `ZotNV-0.4.1.xpi` from the repository's [Releases](https://github.com/theochass/ZotNV/releases) page, or build it (see [Development](#development)).
 2. In Zotero: **Tools → Plugins**, gear menu, **Install Plugin From File…**, then choose the file.
 
 Open the explorer with **Tools → Note Explorer**, with the note-shaped button at the right of the tab bar, or with ⇧⌘E (Ctrl+Shift+E on Windows and Linux).
@@ -156,9 +160,9 @@ The explorer follows Zotero's light or dark theme.
 
 ### Preferences
 
-The **Note Explorer** pane of Zotero's settings gathers the lasting settings. Each applies at once, without a restart.
+The **ZotNV** pane of Zotero's settings gathers the lasting settings. Each applies at once, without a restart.
 
-![The Note Explorer pane of Zotero's settings](docs/images/preferences.png)
+![The ZotNV pane of Zotero's settings](docs/images/preferences.png)
 
 - **What the list shows**: attached notes, all libraries (the same choices as in the ⋯ menu).
 - **Search**: close spellings, highlighting of the searched words in the open note.
@@ -214,7 +218,7 @@ The plugin has no dependency. Python 3 builds the package, Node.js runs the test
 
 ```sh
 node --test tests/*.test.cjs    # unit tests, without Zotero
-python3 scripts/build.py        # builds dist/ZoteroNoteExplorer-<version>.xpi, updates.json and SHA256SUMS.txt
+python3 scripts/build.py        # builds dist/ZotNV-<version>.xpi, updates.json and SHA256SUMS.txt
 python3 tests/runtime/run.py    # checks inside a real Zotero
 ```
 
@@ -238,6 +242,7 @@ The runner has only been tried on macOS. It is the quickest way to know whether 
 | `store.js` | in-memory copy of the notes, kept up to date by Zotero's notifications |
 | `strings.js` | interface texts, in French and in English |
 | `prefs.js`, `prefs.xhtml`, `locale/` | default values, preference pane and its texts |
+| `icons/` | the logo: the drawing (`icon.svg`) and the two sizes Zotero shows in its list of plugins |
 | `tests/runtime/` | checks inside a real Zotero |
 
 Notes are read once when the tab opens, then the search runs in memory; nothing is written apart from the notes themselves, the plugin's preferences and the conversion history file.

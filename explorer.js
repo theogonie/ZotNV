@@ -189,7 +189,7 @@ var NoteExplorer = class NoteExplorer {
   init() {
     let doc = this.doc, tabs = this.window.Zotero_Tabs;
     let toolbar = doc.getElementById("zotero-tabs-toolbar");
-    if (!tabs || !toolbar) throw new Error("Note Explorer: main window tabs unavailable");
+    if (!tabs || !toolbar) throw new Error("ZotNV: main window tabs unavailable");
     let type = NoteExplorer.TAB_TYPE;
 
     // A release-specific URL: Gecko keeps a stylesheet cached across updates.
@@ -1426,7 +1426,7 @@ var NoteExplorer = class NoteExplorer {
   within(promise, delay) {
     let timer;
     let late = new Promise((resolve, reject) => {
-      timer = this.window.setTimeout(() => reject(new Error("Note Explorer: the note editor did not answer")), delay);
+      timer = this.window.setTimeout(() => reject(new Error("ZotNV: the note editor did not answer")), delay);
     });
     return Promise.race([promise, late]).finally(() => this.window.clearTimeout(timer));
   }
@@ -1635,7 +1635,7 @@ var NoteExplorer = class NoteExplorer {
       }
       catch (error) {
         // An address that does not answer is nothing unusual.
-        Zotero.debug("Note Explorer: image not fetched: " + error);
+        Zotero.debug("ZotNV: image not fetched: " + error);
       }
       out += html.slice(at, match.index) + (key ? `<img alt="${alt}" data-attachment-key="${key}">` : `![${alt}](${address})`);
       at = match.index + whole.length;

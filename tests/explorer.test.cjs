@@ -991,7 +991,7 @@ test("a Zotero that lacks what the explorer is built on is left untouched, and s
   assert.equal(Zotero.errors.length, 2, "logged for each window");
   assert.match(String(Zotero.errors[0].message), /Zotero_Tabs/);
   assert.match(String(Zotero.errors[1].message), /#zotero-tabs-toolbar/);
-  assert.deepEqual(alerts, ["Note Explorer ne peut pas fonctionner dans cette version de Zotero : il y manque Zotero_Tabs. "
+  assert.deepEqual(alerts, ["ZotNV ne peut pas fonctionner dans cette version de Zotero : il y manque Zotero_Tabs. "
     + "Cherchez une mise à jour de l’extension."], "said once, not once per window");
   assert.equal(Zotero.Notifier.count, 0);
 });
@@ -1997,7 +1997,7 @@ test("the package holds the preferences pane, in both languages, and names its u
   }
   assert.ok(fs.readFileSync(path.join(ROOT, "bootstrap.js"), "utf8").includes(`rootURI + "prefs.xhtml"`));
   let manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"));
-  assert.equal(manifest.applications.zotero.update_url, "https://github.com/theochass/ZoteroNoteExplorer/releases/latest/download/updates.json");
+  assert.equal(manifest.applications.zotero.update_url, "https://github.com/theochass/ZotNV/releases/latest/download/updates.json");
   let source = fs.readFileSync(path.join(ROOT, "explorer.js"), "utf8");
   for (let name of source.match(/static LIVE_PREFS = \[([^\]]+)\]/)[1].match(/\w+/g)) {
     assert.ok(defaults.includes(`noteExplorer.${name}"`), name);
@@ -2074,4 +2074,21 @@ test("images fetched for a note that changed meanwhile are not left behind", asy
   assert.equal(Zotero.rows.has(Zotero.Attachments.embedded[0]), false, "the image fetched for nothing is deleted");
   assert.equal(explorer.conversions.size, 0);
   assert.equal(Zotero.errors.length, 0);
+});
+
+test("the plugin has an icon, in the two sizes Zotero asks for", () => {
+  let manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"));
+  let build = fs.readFileSync(path.join(ROOT, "scripts", "build.py"), "utf8");
+  assert.deepEqual(manifest.icons, { 48: "icons/icon-48.png", 96: "icons/icon-96.png" });
+  for (let [size, file] of Object.entries(manifest.icons)) {
+    assert.ok(build.includes(`"${file}"`), file);
+    // A PNG file says its width and height right after its signature.
+    let bytes = fs.readFileSync(path.join(ROOT, file));
+    assert.equal(bytes.subarray(1, 4).toString("latin1"), "PNG", file);
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [Number(size), Number(size)], file);
+  }
+  // The drawing they are made from, which the README shows.
+  let drawing = fs.readFileSync(path.join(ROOT, "icons", "icon.svg"), "utf8");
+  assert.match(drawing, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 96 96"/);
+  assert.equal(/<script|href=|url\((?!#)/.test(drawing), false, "the drawing stands alone");
 });

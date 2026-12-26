@@ -68,7 +68,7 @@ var NoteExplorerStrings = {
     collection: "Collection",
     collectionNamed: "Collection: {name}",
     allCollections: "All Collections",
-    unsupported: "Note Explorer cannot run in this version of Zotero: it lacks {what}. Look for an update of the plugin."
+    unsupported: "ZotNV cannot run in this version of Zotero: it lacks {what}. Look for an update of the plugin."
   },
   fr: {
     tabTitle: "Notes",
@@ -137,6 +137,6 @@ var NoteExplorerStrings = {
     collection: "Collection",
     collectionNamed: "Collection : {name}",
     allCollections: "Toutes les collections",
-    unsupported: "Note Explorer ne peut pas fonctionner dans cette version de Zotero : il y manque {what}. Cherchez une mise à jour de l’extension."
+    unsupported: "ZotNV ne peut pas fonctionner dans cette version de Zotero : il y manque {what}. Cherchez une mise à jour de l’extension."
   }
 };

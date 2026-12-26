@@ -9,7 +9,7 @@ async function startup({ id, rootURI, version }) {
   // Zotero takes the pane away itself when the plugin stops.
   try {
     Zotero.PreferencePanes?.register({
-      pluginID: id, src: rootURI + "prefs.xhtml", label: "Note Explorer", image: "chrome://zotero/skin/20/universal/note.svg"
+      pluginID: id, src: rootURI + "prefs.xhtml", label: "ZotNV", image: "chrome://zotero/skin/20/universal/note.svg"
     });
   }
   catch (error) {
@@ -27,7 +27,7 @@ function reportUnsupported(window, lacking) {
   Zotero.logError(new Error(message));
   if (scope.reported) return;
   scope.reported = true;
-  try { Services.prompt.alert(window, "Note Explorer", message); }
+  try { Services.prompt.alert(window, "ZotNV", message); }
   catch (error) { Zotero.logError(error); }
 }
 

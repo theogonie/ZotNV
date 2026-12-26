@@ -28,10 +28,27 @@ const x = win.ZoteroNoteExplorer;
 // of a plugin, whatever they hold, are added or taken away.
 const offline = Zotero.getString("sync.error.checkConnection");
 const errors = () => {
-  let all = Zotero.getErrors(true).map(error => String(error).slice(0, 300));
-  let from = Zotero.__noteExplorerErrors || 0;
-  Zotero.__noteExplorerErrors = all.length;
-  return all.slice(from).filter(error => !error.includes(offline) && !/proxy|NS_ERROR_(PROXY|NET|UNKNOWN_HOST|CONNECTION)/i.test(error)
+  // Read from the console itself, by the time each message was logged, and
+  // not from Zotero.getErrors(): that list only keeps the last 25 errors, and
+  // a look at "what is new in it" sees nothing more once it is full.
+  let last = Zotero.__noteExplorerSeen || 0, newest = last, found = [];
+  let messages = Services.console.getMessageArray();
+  for (let message of messages) {
+    let stamp = message.microSecondTimeStamp;
+    if (stamp <= last) continue;
+    newest = Math.max(newest, stamp);
+    // What Zotero itself leaves out of its list of errors: warnings, and what pages log.
+    try {
+      let script = message.QueryInterface(Ci.nsIScriptError);
+      if (["CSS Parser", "content javascript"].includes(script.category) || script.flags & script.warningFlag) continue;
+    }
+    catch {}
+    found.push(String(message.message).slice(0, 300));
+  }
+  // The console keeps its last 250 messages: were more to come between two looks, the check must not pass for it.
+  if (last && messages.length >= 250 && messages[0].microSecondTimeStamp > last) found.push("the console overflowed: errors may have been missed");
+  Zotero.__noteExplorerSeen = newest;
+  return found.filter(error => !error.includes(offline) && !/proxy|NS_ERROR_(PROXY|NET|UNKNOWN_HOST|CONNECTION)/i.test(error)
     && !/uncaught exception: Object.*xpcom\/file\.js/.test(error) && error !== '[JavaScript Error: "uncaught exception: undefined"]');
 };
 const titles = () => x.results.map(entry => entry.title);
