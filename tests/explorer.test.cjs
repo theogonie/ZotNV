@@ -27,6 +27,9 @@ async function opened(options) {
   context.explorer.open();
   context.explorer.list.clientHeight = 600;
   await sleep(10);
+  // The notes are read in slices: on a busy machine a long list takes longer
+  // than that, and a test must not start before the last slice is in.
+  for (let end = Date.now() + 2000; Date.now() < end && context.explorer.store && !context.explorer.store.loaded; ) await sleep(5);
   return context;
 }
 
