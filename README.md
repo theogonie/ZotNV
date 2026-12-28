@@ -23,6 +23,8 @@ L'explorateur s'ouvre ensuite par **Outils → Explorateur de notes**, par le bo
 
 **Mises à jour.** L'extension indique à Zotero où trouver la dernière version publiée sur GitHub : Zotero propose ensuite les nouvelles versions de lui-même, comme pour ses autres extensions.
 
+**Installer une nouvelle version à la main.** Installer le nouveau fichier par-dessus l'ancien, sans cliquer **Remove** avant. Dans Zotero 10.0.11, retirer une extension puis l'installer de nouveau dans la même fenêtre des extensions la fait disparaître au redémarrage suivant : le retrait reste en attente, et Zotero l'applique à la version qui vient d'être installée. Après un **Remove**, cliquer **Undo** ou fermer la fenêtre des extensions avant d'installer.
+
 Si une future version de Zotero ne fournit plus ce dont l'explorateur a besoin, l'extension l'annonce par un message au démarrage au lieu de s'ouvrir à moitié.
 
 ## Utilisation

@@ -23,6 +23,8 @@ Open the explorer with **Tools → Note Explorer**, with the note-shaped button 
 
 **Updates.** The plugin tells Zotero where the latest version published on GitHub is: Zotero then offers new versions by itself, as it does for its other plugins.
 
+**Installing a new version by hand.** Install the new file over the old one, without clicking **Remove** first. In Zotero 10.0.11, removing a plugin and then installing it again in the same Plugins window makes it disappear at the next restart: the removal stays pending, and Zotero applies it to the version just installed. After a **Remove**, click **Undo** or close the Plugins window before installing.
+
 If a future Zotero no longer provides what the explorer is built on, the plugin says so in a message at startup instead of opening half-working.
 
 ## Use
