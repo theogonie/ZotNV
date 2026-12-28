@@ -12,7 +12,7 @@ let second = await note("<h1>Journal de la balise</h1>" + para.repeat(5));
 await until(() => x.store.notes.has(first) && x.store.notes.has(second), 8000);
 let frame = () => x.editor.querySelector("#editor-view");
 let page = selector => frame().contentDocument?.querySelector(selector);
-let style = (node, name) => node.ownerGlobal.getComputedStyle(node).getPropertyValue(name);
+let style = (node, name) => node.ownerDocument.defaultView.getComputedStyle(node).getPropertyValue(name);
 let rgb = colour => "rgb(" + [1, 3, 5].map(at => parseInt(colour.slice(at, at + 2), 16)).join(", ") + ")";
 // The colour of one point of the main window, as it is drawn.
 let pixel = async (left, top) => {

@@ -49,7 +49,9 @@ let frame = explorer => explorer.editor.querySelector("#editor-view");
 same("the note is in Zotero's own editor, ready to be written in, on the page chosen",
   ["mode" in w.editor, w.editor.mode, nw.getComputedStyle(frame(w).contentDocument.querySelector(".editor-core")).backgroundColor], [true, "edit", "rgb(250, 244, 232)"]);
 let box = w.root.getBoundingClientRect();
-check("the explorer fills its window", Math.abs(box.width - nw.innerWidth) < 2 && Math.abs(box.height - nw.innerHeight) < 2 && box.height > 300, [box.width, box.height, nw.innerWidth, nw.innerHeight]);
+// Where the menus are drawn in the window (Windows, Linux, and a windowless Zotero 11), they take their height from it.
+let menus = nw.document.querySelector("menubar").getBoundingClientRect().height;
+check("the explorer fills its window", Math.abs(box.width - nw.innerWidth) < 2 && Math.abs(box.height + menus - nw.innerHeight) < 2 && box.height > 300 && menus < 40, [box.width, box.height, menus, nw.innerWidth, nw.innerHeight]);
 
 // The window works as the tab did.
 w.input.focus();

@@ -14,7 +14,7 @@ Les captures de cette page montrent des notes fictives, dans un profil Zotero de
 
 ## Installation
 
-Il faut Zotero 10.
+Il faut Zotero 10 ou Zotero 11.
 
 1. Télécharger `ZotNV-0.5.0.xpi` depuis la page [Releases](https://github.com/theochass/ZotNV/releases) du dépôt, ou le construire (voir [Développement](#développement)).
 2. Dans Zotero : **Outils → Extensions**, roue dentée, **Install Plugin From File…**, puis choisir le fichier.
@@ -89,7 +89,7 @@ Une note créée par ↵ est rangée dans la collection choisie, dans la bibliot
 
 ### Plusieurs notes à la fois
 
-⌘-clic (Ctrl-clic) ajoute ou retire une note de la sélection, Maj-clic sélectionne jusqu'à la note cliquée. Au clavier, dans la liste : Maj+↑ ou ↓ étend la sélection, ⌘A sélectionne tout. Le clic droit propose alors, pour toutes les notes sélectionnées, d'épingler, de copier en Markdown, d'exporter, de convertir le Markdown ou de mettre à la corbeille ; ⌫ les met à la corbeille après une seule confirmation.
+⌘-clic (Ctrl-clic) ajoute ou retire une note de la sélection, Maj-clic sélectionne jusqu'à la note cliquée. Au clavier, dans la liste : Maj+↑ ou ↓ étend la sélection, ⌘A sélectionne tout. Le clic droit propose alors, pour toutes les notes sélectionnées, d'épingler, de copier en Markdown, d'exporter, de convertir le Markdown ou de mettre à la corbeille ; ⌫ les met à la corbeille après une seule confirmation. Une note que la liste ne montre plus après une nouvelle recherche quitte la sélection : rien n'est épinglé, exporté, converti ou mis à la corbeille qui ne soit affiché.
 
 ![Quatre notes sélectionnées dans la liste ; à droite, le rappel des actions disponibles par clic droit](docs/images/explorer-selection.png)
 
@@ -282,7 +282,7 @@ Seuls les paragraphes de texte simple sont convertis ; ce qui est déjà mis en 
 
 ### Export en fichiers Markdown
 
-« Exporter en fichiers Markdown… » (clic droit, pour la sélection) et « Exporter les notes listées en Markdown… » (menu ⋯, pour toute la liste affichée) écrivent un fichier `.md` par note dans le dossier choisi. Chaque fichier porte le titre de la note, sans les caractères interdits dans un nom de fichier, et la date de modification de la note. Un fichier existant n'est jamais remplacé : le nouveau reçoit un numéro (`Carnet de bord 2.md`).
+« Exporter en fichiers Markdown… » (clic droit, pour la sélection) et « Exporter les notes listées en Markdown… » (menu ⋯, pour toute la liste affichée) écrivent un fichier `.md` par note dans le dossier choisi. Chaque fichier porte le titre de la note, sans les caractères interdits dans un nom de fichier, et la date de modification de la note. Un fichier existant n'est jamais remplacé : le nouveau reçoit un numéro (`Carnet de bord 2.md`). Une note qui ne peut pas être écrite n'arrête pas les autres : le message indique alors combien l'ont été.
 
 ## Limites
 
@@ -295,7 +295,7 @@ Seuls les paragraphes de texte simple sont convertis ; ce qui est déjà mis en 
 - Les couleurs de la page s'arrêtent au texte de la note : la barre d'outils de l'éditeur et les volets placés sous la note gardent celles de Zotero. Une paire sombre va donc mieux avec le thème sombre de Zotero. Les longueurs de ligne annoncées ont été mesurées avec la police d'origine de Zotero et un texte français ; une autre police les décale, et une police à chasse fixe donne des lignes moyennes de 50 caractères.
 - Une police choisie puis désinstallée laisse le texte dans une police du même genre ; un caractère qu'elle n'a pas est dessiné de la même façon.
 - La fenêtre à part a ses menus Fichier, Édition et Fenêtre, ceux des fenêtres de note de Zotero ; elle n'a ni la barre d'onglets ni le menu Outils de la fenêtre principale.
-- Testé avec Zotero 10.0.11 sous macOS, en français et en anglais. Windows, Linux et les autres versions de Zotero n'ont pas été essayés ; Zotero 9 refuse d'installer l'extension.
+- Testé avec Zotero 10.0.11 et Zotero 11.0 sous macOS, en français et en anglais. Windows, Linux et les autres versions de Zotero n'ont pas été essayés ; Zotero 9 refuse d'installer l'extension.
 - L'extension s'appuie sur des éléments internes de Zotero (onglets, éditeur de notes) qu'une version future peut modifier. La suite de vérifications décrite ci-dessous sert à le détecter.
 
 ## Développement

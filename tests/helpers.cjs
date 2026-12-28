@@ -83,12 +83,13 @@ function createZotero({ libraries = [{ libraryID: 1, libraryType: "user", name: 
       get(id) {
         let collection = collections.get(id);
         if (!collection) return false;
-        let inside = parent => [...collections.values()].filter(child => child.parentID === parent)
+        // As in Zotero, a collection in the trash is not listed among those inside another.
+        let inside = parent => [...collections.values()].filter(child => child.parentID === parent && !child.deleted)
           .flatMap(child => [{ id: child.id }, ...inside(child.id)]);
         return { ...collection, getDescendents: () => inside(id) };
       },
       getByLibrary: (libraryID, recursive = false) => [...collections.values()]
-        .filter(collection => collection.libraryID === libraryID && (recursive || collection.parentID == null))
+        .filter(collection => collection.libraryID === libraryID && !collection.deleted && (recursive || collection.parentID == null))
         .map(collection => Zotero.Collections.get(collection.id))
     },
     Utilities: {
@@ -226,8 +227,17 @@ function createZotero({ libraries = [{ libraryID: 1, libraryType: "user", name: 
       rows.set(id, { id, key: "KEY" + id, libraryID, type: "document", title, collections, deleted: false });
       return id;
     },
-    addCollection(id, { libraryID = 1, parentID = null, name = "Collection " + id } = {}) {
-      collections.set(id, { id, libraryID, parentID, name, deleted: false });
+    // A collection as it is made or changed: named, placed inside another (parentID) or put in the trash (deleted).
+    // notify: Zotero tells of it, as it does of a collection made, moved, trashed or restored while it runs.
+    addCollection(id, { libraryID = 1, parentID = null, name = "Collection " + id, deleted = false, notify = false } = {}) {
+      let event = collections.has(id) ? "modify" : "add";
+      collections.set(id, { id, libraryID, parentID, name, deleted });
+      if (notify) Zotero.Notifier.trigger(event, "collection", [id]);
+    },
+    // A collection deleted for good; the items that were in it stay.
+    eraseCollection(id) {
+      collections.delete(id);
+      Zotero.Notifier.trigger("delete", "collection", [id]);
     },
     // Put an item in a collection or take it out, as Zotero reports it.
     file(id, collectionID, add = true) {

@@ -1,3 +1,5 @@
+/* search.js: the search form of a text, queries and their filters, ranking and order, close spellings, excerpts and
+   highlights, the tags offered while typing, and the [[links]] between notes. */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -602,4 +604,109 @@ test("a sign alone at the end of the search is a filter being typed", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(read("a - b"))), [["a", "-", "b"], "a - b", true]);
   // Between quotation marks, the sign itself is looked for.
   assert.deepEqual(JSON.parse(JSON.stringify(read('"#"'))), [["#"], '"#"', true]);
+});
+
+test("a phrase can be asked for as it is written, whatever signs it holds", () => {
+  let entries = [
+    note(1, "<h1>Projet</h1><p>Voir [[Projet -annulé]] et [[Le « mot » juste]].</p>"),
+    note(2, "<h1>Projet -annulé</h1><p>Rien.</p>"),
+    note(3, "<h1>Prix -50 %</h1><p>Soldes.</p>", { tags: ["lecture"] }),
+    note(4, "<h1>Le « mot » juste</h1><p>Flaubert.</p>"),
+    note(5, "<h1>Autre</h1><p>Le mot n’est pas juste, [[le dit-on]].</p>")
+  ];
+  let found = query => plain(S.search(entries, query).items.map(entry => entry.id));
+  // Read by the parser, the title of note 2 asks for "projet" without "annulé": the note itself is left out.
+  assert.deepEqual(found(S.parseQuery("Projet -annulé")), []);
+  let query = S.phraseQuery("Projet -annulé", "Projet -annulé");
+  assert.deepEqual(plain(query), {
+    terms: ["projet -annule"], groups: [["projet -annule"]], excluded: [], tags: [], excludedTags: [], dates: [],
+    title: "Projet -annulé", key: "projet -annule", active: true
+  });
+  assert.deepEqual(found(query), [2, 1], "the note of that title first, then those that name it");
+  assert.equal(S.search(entries, query).best, 2);
+  assert.equal(S.search(entries, S.phraseQuery("Prix -50 %", "Prix -50 %")).best, 3);
+  assert.deepEqual(plain(S.phraseQuery("Notes #lecture >2020 a|b", "x").tags.concat(S.phraseQuery("Notes #lecture >2020 a|b", "x").dates)), []);
+  // Quotation marks of any kind are part of the phrase, not its ends.
+  assert.deepEqual(found(S.phraseQuery("[[Le « mot » juste]]")), [1]);
+  assert.deepEqual(found(S.phraseQuery("Le « mot » juste", "Le « mot » juste")), [4, 1]);
+  assert.equal(S.phraseQuery("[[Le « mot » juste]]").title, "", "nothing to name a new note after");
+  // Spaces count once, and an empty phrase asks for nothing.
+  assert.deepEqual(plain(S.phraseQuery("  Le   dit-on ").terms), ["le dit-on"]);
+  assert.equal(S.phraseQuery("   ").active, false);
+  assert.equal(S.phraseQuery(null).active, false);
+  // Near spellings are looked for as for any search.
+  assert.equal(S.tolerant(S.phraseQuery("Projet -anulé")).fuzzy, true);
+});
+
+// The text of a note as htmlToText() took it out when it relied on expressions alone: they are kept here, as they
+// were, to measure the reading that replaced them.
+function textByExpressions(html) {
+  const breaks = new Set(("br hr p div h1 h2 h3 h4 h5 h6 li ul ol blockquote pre tr table dt dd section article figure "
+    + "figcaption").split(" "));
+  const cells = new Set(["td", "th"]);
+  let name = tag => /^<\/?([a-z0-9]*)/i.exec(tag)[1].toLowerCase();
+  return S.decode(String(html)
+    .replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<[^>"']*(?:(?:"[^"]*"|'[^']*')[^>"']*)*>/g, tag => (breaks.has(name(tag)) ? "\n" : cells.has(name(tag)) ? " " : ""))
+    .replace(/<[^>]*>/g, ""))
+    .replace(/[^\S\n]+/g, " ")
+    .split("\n").map(line => line.trim()).filter(Boolean).join("\n");
+}
+
+test("the text of a note is the same as before, on sound markup as on broken", () => {
+  // Notes as Zotero's editor writes them.
+  let sound = [
+    "<div data-schema-version=\"9\"><h1>Titre</h1><p>Un <strong>mot</strong>, <em>deux</em>.<br>Suite</p></div>",
+    "<p><a href=\"http://exemple.test/?a>b&amp;c=d\" rel=\"noopener noreferrer nofollow\">lien</a> et <span style=\"color: rgb(255, 0, 0)\">couleur</span></p>",
+    "<ul><li><p>un</p><ul><li><p>sous-point</p></li></ul></li><li><p>deux</p></li></ul><ol><li>a</li></ol>",
+    "<table><tbody><tr><th><p>A</p></th><td><p>B</p></td></tr><tr><td>c</td><td>d</td></tr></tbody></table>",
+    "<p><span class=\"citation\" data-citation=\"%7B%22citationItems%22%3A%5B%7B%22uris%22%3A%5B%22http%3A%2F%2Fzotero.org%2Fusers%2F1%2Fitems%2FABCD2345%22%5D%7D%5D%7D\">(<span class=\"citation-item\">Auteur, 2020</span>)</span></p>",
+    "<p><img alt=\"\" data-attachment-key=\"ABCD2345\" width=\"320\" height=\"200\"></p><pre>code &lt;b&gt;\n  ligne</pre><blockquote><p>cité</p></blockquote>",
+    "<p title='a>b'>un</p><p data-x=\"<p>\">deux</p><!-- note --><style>p { color: red }</style><SCRIPT>if (a < b) alert(1)</script >",
+    "<h2>Été&nbsp;&laquo;&nbsp;x&nbsp;&raquo;</h2>\n<p>l'été, \"dit-il\"</p><hr><p></p>"
+  ];
+  for (let html of [...sound, sound.join("")]) assert.equal(S.htmlToText(html), textByExpressions(html), html);
+  // Broken markup, drawn at random but the same at each run: every piece that the reading tells apart.
+  let pieces = ["<", ">", "\"", "'", "p", "/", " ", "=", "a", "\n", "<p>", "</p>", "<td>", "<br>", "&amp;", "<!--", "-->", "<!-->", "--",
+    "<style>", "<style ", "</style>", "</STYLE >", "<script>", "</script>", "<a href=\"", "<i title='", "x"];
+  let seed = 12345;
+  let random = max => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return Math.floor(seed / 2147483648 * max);
+  };
+  for (let run = 0; run < 6000; run++) {
+    let html = "";
+    for (let count = 1 + random(24); count > 0; count--) html += pieces[random(pieces.length)];
+    assert.equal(S.htmlToText(html), textByExpressions(html), JSON.stringify(html));
+  }
+});
+
+test("markup that nothing closes takes a time in proportion to its length, not to its square", () => {
+  // Each of these once made the reading start over from every "<", to the end of the note each time.
+  let units = ["<a href=\"", "<", "<\"'", "<'\"<", "<style>", "<style ", "<script>x</style>", "<!--", "<!-- -", "<p title=\"a\" x='", "a<b "];
+  for (let unit of units) {
+    let html = "<p>début</p>" + unit.repeat(Math.ceil(400000 / unit.length));
+    let start = process.hrtime.bigint();
+    let text = S.htmlToText(html);
+    let taken = Number(process.hrtime.bigint() - start) / 1e6;
+    assert.ok(taken < 1500, `${JSON.stringify(unit)} repeated: ${Math.round(taken)} ms`);
+    assert.ok(text.startsWith("début"));
+  }
+  // The same with an end that closes the last of them only, so that none can be set aside at a glance.
+  let ended = [["<style ", ">"], ["<script x='", ">"], ["<style>", "</script>"], ["<script><style ", "></style>"], ["<\"'", ">"],
+    ["<'\"<", "'>"], ["<!-- -", "->"], ["<a href=\"", ">"], ["a<b ", "\">"]];
+  for (let [unit, end] of ended) {
+    let html = "<p>début</p>" + unit.repeat(Math.ceil(400000 / unit.length)) + end;
+    let start = process.hrtime.bigint();
+    S.htmlToText(html);
+    let taken = Number(process.hrtime.bigint() - start) / 1e6;
+    assert.ok(taken < 1500, `${JSON.stringify(unit)} repeated, then ${JSON.stringify(end)}: ${Math.round(taken)} ms`);
+  }
+  // The same answer as before on such texts, at a length the expressions could still take.
+  for (let [unit, end] of [...units.map(unit => [unit, ""]), ...ended]) {
+    for (let html of ["<p>début</p>" + unit.repeat(300) + "<p>fin</p>", "<p>début</p>" + unit.repeat(300) + end + "<p>fin</p>"]) {
+      assert.equal(S.htmlToText(html), textByExpressions(html), unit + " … " + end);
+    }
+  }
 });

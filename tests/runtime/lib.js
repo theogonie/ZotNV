@@ -2,8 +2,11 @@
 // Helpers shared by the checks. Each check file is the body of an async
 // function that ends with `return results;`. Given by the runner: Zotero, win
 // (the main window), ROOT (the temporary folder), XPI, VERSION and PLUGIN_ID.
+// doc: the document of the main window. results: what a check file
+// returns, one [label, passed, detail] for each check() or same().
 const doc = win.document;
 const results = [];
+// Records one check. detail is only kept, as text, when the check failed.
 const check = (label, passed, detail) => {
   let text = "";
   if (!passed) {
@@ -12,7 +15,10 @@ const check = (label, passed, detail) => {
   }
   results.push([label, !!passed, text]);
 };
+// A check that two values are the same, compared as JSON.
 const same = (label, actual, expected) => check(label, JSON.stringify(actual) === JSON.stringify(expected), { actual, expected });
+// sleep(ms) waits. until(test, ms) waits for test() to hold, for ms at
+// most, and returns whether it held in the end.
 const sleep = ms => new Promise(resolve => win.setTimeout(resolve, ms));
 const until = async (test, ms = 5000) => {
   for (let end = Date.now() + ms; Date.now() < end; await sleep(25)) if (await test()) return true;
@@ -51,6 +57,7 @@ const errors = () => {
   return found.filter(error => !error.includes(offline) && !/proxy|NS_ERROR_(PROXY|NET|UNKNOWN_HOST|CONNECTION)/i.test(error)
     && !/uncaught exception: Object.*xpcom\/file\.js/.test(error) && error !== '[JavaScript Error: "uncaught exception: undefined"]');
 };
+// The titles listed, in order; and the entry of the note of that title.
 const titles = () => x.results.map(entry => entry.title);
 const byTitle = title => [...x.store.notes.values()].find(entry => entry.title === title);
 // What the search field would show after this text was typed.
@@ -61,6 +68,7 @@ const search = async text => {
   await sleep(30);
   return titles();
 };
+// Empties the search field and the selection.
 const clear = async () => {
   x.focusSearch();
   x.clearQuery();
@@ -70,6 +78,8 @@ const clear = async () => {
 // Key presses as the keyboard sends them, routed by Zotero to whatever has focus.
 const keyboard = Cc["@mozilla.org/text-input-processor;1"].createInstance(Ci.nsITextInputProcessor);
 keyboard.beginInputTransactionForTests(win);
+// key(name, { meta, shift }): one key press, with Cmd (Ctrl elsewhere) or
+// Shift held if asked.
 const key = (name, { meta = false, shift = false } = {}) => {
   let held = [];
   for (let [wanted, modifier, code] of [[meta, Zotero.isMac ? "Meta" : "Control", Zotero.isMac ? "MetaLeft" : "ControlLeft"], [shift, "Shift", "ShiftLeft"]]) {
@@ -88,7 +98,10 @@ const key = (name, { meta = false, shift = false } = {}) => {
   keyboard.keyup(event);
   for (let modifier of held.reverse()) keyboard.keyup(modifier);
 };
+// One key press for each character of a text.
 const typeKeys = text => { for (let character of text) key(character); };
+// Creates a note in the test library and returns its id; html(id) gives
+// back what a note holds.
 const note = async (html, { tags = [], parentID = null, collections = [], libraryID = Zotero.Libraries.userLibraryID } = {}) => {
   let item = new Zotero.Item("note");
   item.libraryID = libraryID;

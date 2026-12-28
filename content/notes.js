@@ -3,6 +3,9 @@
 // tab. The explorer is made by the plugin, which is only told here when the
 // window is ready for it and when the window goes.
 (function () {
+  // What NoteExplorer.openWindow() (explorer.js) handed to the window: an
+  // object with loaded() and unloading(). null in a window that anything
+  // else opened, which then stays empty.
   let io = window.arguments?.[0]?.wrappedJSObject || null;
   window.addEventListener("load", () => {
     try { io?.loaded(window); }

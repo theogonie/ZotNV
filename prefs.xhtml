@@ -1,7 +1,13 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- The plugin's pane in Zotero's settings, registered by bootstrap.js. It is a fragment that Zotero puts in its
+     settings window: Zotero ties each control to the preference it names and saves a change at once, and
+     explorer.js, which observes those preferences, applies it. The defaults are in prefs.js. -->
+<!-- The texts of the pane: Zotero looks this file up in the plugin's locale folder, in its own language. -->
 <linkset>
   <html:link rel="localization" href="note-explorer.ftl"/>
 </linkset>
+<!-- One group per subject: what the list covers, searching, pinned notes, Markdown, the keyboard. The checkboxes
+     are the native ones, as in Zotero's own panes. -->
 <vbox id="znx-prefs">
   <groupbox>
     <label><html:h2 data-l10n-id="znx-prefs-list"/></label>
@@ -28,6 +34,7 @@
   </groupbox>
   <groupbox>
     <label><html:h2 data-l10n-id="znx-prefs-keyboard"/></label>
+    <!-- One letter only: explorer.js keeps the first character and puts it in capitals. -->
     <hbox align="center">
       <html:label for="znx-prefs-shortcut" data-l10n-id="znx-prefs-shortcut"/>
       <html:input id="znx-prefs-shortcut" type="text" maxlength="1" size="2" preference="extensions.zotero.noteExplorer.shortcutKey"/>

@@ -11,12 +11,19 @@ Zotero over its remote debugging port, and Zotero is quit at the end.
     python3 tests/runtime/run.py 02 05           # the checks whose name starts so
     python3 tests/runtime/run.py --zotero /path/to/zotero --locale en-US --keep
 """
+# The checks themselves are the JavaScript files of checks/, each one the
+# body of an async function, with lib.js put in front of it. This file only
+# starts Zotero, sends it the checks and prints what they return.
 import argparse, glob, json, os, platform, shutil, socket, subprocess, sys, tempfile, time, uuid
 
+# The folder of this file, that of the plugin, and the id the plugin is
+# installed under (the one in manifest.json).
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 PLUGIN_ID = "note-explorer@local.zotero.plugins"
 
+# The preferences of the throwaway profile: where its data is, nothing asked
+# of the user on a first run, the debugging port open, and no network.
 PREFS = """
 user_pref("extensions.zotero.dataDir", %(data)s);
 user_pref("extensions.zotero.useDataDir", true);
@@ -25,6 +32,11 @@ user_pref("extensions.zotero.firstRunGuidance", false);
 user_pref("extensions.zotero.httpServer.enabled", false);
 user_pref("extensions.zotero.automaticScraperUpdates", false);
 user_pref("extensions.zotero.sync.autoSync", false);
+user_pref("extensions.zotero.streaming.enabled", false);
+user_pref("extensions.zotero.retractions.enabled", false);
+user_pref("extensions.zotero.showPostUpgradeBanner", false);
+user_pref("extensions.zotero.sync.reminder.setUp.enabled", false);
+user_pref("extensions.zotero.sync.reminder.autoSync.enabled", false);
 user_pref("extensions.zoteroMacWordIntegration.skipInstallation", true);
 user_pref("extensions.zoteroOpenOfficeIntegration.skipInstallation", true);
 user_pref("devtools.debugger.remote-enabled", true);
@@ -45,6 +57,11 @@ user_pref("network.proxy.ssl_port", 9);
 user_pref("network.proxy.no_proxies_on", "");
 """
 
+# What is evaluated in Zotero for each check: the check's code as the body of
+# an async function, with Zotero, win (the main window) and a few constants
+# in scope. It refuses to run anywhere but in the test profile. The value
+# returned, or the error thrown, is written as JSON to a file that
+# evaluate() waits for.
 WRAPPER = """(async () => {
   let payload;
   try {
@@ -70,15 +87,18 @@ WRAPPER = """(async () => {
 class Debugger:
     """The few messages of Firefox's remote debugging protocol that are needed."""
 
+    # Connects to Zotero's debugging port, and reads the greeting it sends first.
     def __init__(self, port, timeout):
         self.sock = socket.create_connection(("127.0.0.1", port), timeout=timeout)
         self.buffer = b""
         self.receive()  # greeting
 
+    # A packet is JSON, preceded by its length in bytes and a colon.
     def send(self, packet):
         data = json.dumps(packet).encode()
         self.sock.sendall(str(len(data)).encode() + b":" + data)
 
+    # Reads one whole packet, keeping what came after it for the next call.
     def receive(self):
         while b":" not in self.buffer:
             self.buffer += self.read()
@@ -89,12 +109,15 @@ class Debugger:
         self.buffer = rest[size:]
         return json.loads(rest[:size])
 
+    # What the socket has to give; an empty answer means Zotero has gone.
     def read(self):
         chunk = self.sock.recv(65536)
         if not chunk:
             raise EOFError("Zotero closed the connection")
         return chunk
 
+    # Sends a packet and returns the first reply that `wanted` accepts; the
+    # others are notices of no use here.
     def request(self, packet, wanted):
         self.send(packet)
         while True:
@@ -102,6 +125,8 @@ class Debugger:
             if wanted(reply):
                 return reply
 
+    # Has the code evaluated in Zotero's main process, with every privilege, and
+    # returns the reply that says the evaluation is over.
     def evaluate(self, code):
         process = self.request({"to": "root", "type": "getProcess", "id": 0}, lambda r: "processDescriptor" in r or "error" in r)
         target = self.request({"to": process["processDescriptor"]["actor"], "type": "getTarget"}, lambda r: "process" in r or "error" in r)
@@ -115,6 +140,9 @@ class Debugger:
                 return reply
 
 
+# Evaluates one body of JavaScript in Zotero, over a new connection, and
+# returns what it wrote: {"ok": True, "value": …} or {"ok": False,
+# "error": …}. timeout: seconds, for the connection and then for the answer.
 def evaluate(port, root, constants, body, timeout):
     out = os.path.join(root, "out", "result-%s.json" % uuid.uuid4().hex)
     code = WRAPPER % dict(constants, body=body, out=json.dumps(out))
@@ -135,6 +163,7 @@ def evaluate(port, root, constants, body, timeout):
     return {"ok": False, "error": "no result after %d s" % timeout}
 
 
+# Where Zotero is usually installed on this kind of system.
 def default_zotero():
     system = platform.system()
     if system == "Darwin":
@@ -157,6 +186,8 @@ return lines.filter(line => /^error: |zotnv|note-?explorer/i.test(line)).slice(-
 """
 
 
+# Deletes the temporary folder, trying for a few seconds: Zotero may still
+# be letting go of its files.
 def remove(root):
     # macOS forbids deleting the folders it creates in a home (Library, Downloads): lift that first.
     if platform.system() == "Darwin":
@@ -169,12 +200,15 @@ def remove(root):
     print("Could not remove %s" % root)
 
 
+# A port that nothing listens on, for Zotero's debugger.
 def free_port():
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         return probe.getsockname()[1]
 
 
+# Builds the plugin, starts Zotero on a new profile, runs the checks and
+# prints their results. Exits with 1 when a check failed.
 def main():
     parser = argparse.ArgumentParser(description="Run the plugin's checks inside a real, windowless Zotero on a throwaway profile.")
     parser.add_argument("only", nargs="*", help="run only the checks whose file name starts with one of these")
@@ -191,6 +225,7 @@ def main():
     if not os.path.exists(options.zotero) and not shutil.which(options.zotero):
         sys.exit("Zotero was not found at %s: give its path with --zotero" % options.zotero)
 
+    # The profile, the data directory and the home, all in one temporary folder.
     root = os.path.realpath(tempfile.mkdtemp(prefix="note-explorer-runtime-"))
     for name in ("profile", "data", "home", "out"):
         os.makedirs(os.path.join(root, name))
@@ -202,6 +237,8 @@ def main():
     installed = os.path.join(root, "out", os.path.basename(xpi))
     shutil.copy(xpi, installed)
 
+    # Zotero without a window, its home moved into the temporary folder so that
+    # nothing of the user's is read.
     port = free_port()
     environment = dict(os.environ, HOME=os.path.join(root, "home"), CFFIXED_USER_HOME=os.path.join(root, "home"), MOZ_HEADLESS="1")
     log = open(os.path.join(root, "out", "zotero.log"), "w")
@@ -210,6 +247,7 @@ def main():
     constants = {"root": json.dumps(root), "xpi": json.dumps(installed), "version": json.dumps(version), "id": json.dumps(PLUGIN_ID)}
     failed = 0
     try:
+        # Wait for Zotero to open its debugging port.
         deadline = time.time() + 90
         while True:
             try:
@@ -227,6 +265,7 @@ def main():
         if not ready.get("ok"):
             sys.exit("Zotero could not be driven: %s" % ready.get("error"))
         print("Zotero %s, %s, %s; ZotNV %s" % (*ready["value"], version))
+        # The check files, in the order of their names.
         for path in sorted(glob.glob(os.path.join(HERE, "checks", "*.js"))):
             name = os.path.basename(path)
             # The first check installs the plugin: it always runs.
@@ -250,6 +289,8 @@ def main():
                 print("\nWhat Zotero logged (errors, and messages that name the plugin):")
                 for line in logged["value"]:
                     print("  " + line)
+    # Zotero is asked to quit, and stopped if it does not; then the temporary
+    # folder goes, unless it is to be kept.
     finally:
         try:
             evaluate(port, root, constants, "setTimeout(() => Services.startup.quit(Services.startup.eForceQuit), 200); return true;", 10)

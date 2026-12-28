@@ -1,3 +1,4 @@
+/* markdown.js: the Markdown typed in a note turned into formatted text, and a note written out as Markdown. */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

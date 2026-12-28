@@ -35,5 +35,50 @@ item.setNote("<h1>Escale à Sète</h1><p>Retour au port.</p>");
 await item.saveTx();
 await until(() => byTitle("Escale à Sète"), 4000);
 check("a note changed elsewhere in Zotero is updated in the list", !!byTitle("Escale à Sète") && !byTitle("Escale"));
+
+// ---- The collection chosen follows what happens to Zotero's collections ----
+const library = Zotero.Libraries.userLibraryID;
+const collectionNamed = async (name, parentID) => {
+  let collection = new Zotero.Collection();
+  collection.libraryID = library;
+  collection.name = name;
+  if (parentID) collection.parentID = parentID;
+  await collection.saveTx();
+  return collection;
+};
+const noteIn = async (title, collection) => {
+  let note = new Zotero.Item("note");
+  note.libraryID = library;
+  note.setNote(`<p>${title}</p>`);
+  note.addToCollection(collection.id);
+  await note.saveTx();
+  return note;
+};
+await clear();
+let ports = await collectionNamed("Ports");
+let quai = await noteIn("Quai des brumes", ports);
+x.setCollection(ports.id);
+await until(() => titles().length === 1 && titles()[0] === "Quai des brumes", 5000);
+same("the list is limited to the collection chosen", titles(), ["Quai des brumes"]);
+// A collection made inside the chosen one, then a note filed there.
+let rade = await collectionNamed("Rade", ports.id);
+let phare = await noteIn("Phare du large", rade);
+await until(() => titles().includes("Phare du large"), 5000);
+same("a collection added inside it brings its notes", titles().slice().sort(), ["Phare du large", "Quai des brumes"]);
+rade.parentID = false;
+await rade.saveTx();
+await until(() => !titles().includes("Phare du large"), 5000);
+same("moved out of it, that collection takes them away", titles(), ["Quai des brumes"]);
+// The chosen collection goes to the trash: the list covers the library again, and the choice is forgotten.
+ports.deleted = true;
+await ports.saveTx();
+await until(() => x.collectionID === 0 && titles().includes("Carnet de bord"), 5000);
+same("the chosen collection put in the trash gives the whole library back", [x.collectionID, Number(x.getPref("collectionID")) || 0,
+  titles().includes("Carnet de bord"), titles().includes("Quai des brumes")], [0, 0, true, true]);
+// Nothing of this is left for the checks that follow.
+await Zotero.DB.executeTransaction(async () => {
+  for (let object of [quai, phare, rade, ports]) await object.erase();
+});
+await until(() => !titles().includes("Quai des brumes") && !titles().includes("Phare du large"), 5000);
 same("no error was logged", errors(), []);
 return results;

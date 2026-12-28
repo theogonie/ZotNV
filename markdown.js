@@ -1,11 +1,19 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Markdown and Zotero note HTML, both ways. Pure functions, shared with the tests. */
+/* Markdown and Zotero note HTML, both ways. Pure functions, shared with the
+ * tests: fromNote() writes a note out as Markdown, for the clipboard and for
+ * export; format() turns the Markdown typed in the plain paragraphs of a note
+ * into formatted text. Both read the note's HTML as text, with the small
+ * parser below: the tests have no document to parse it with, and whatever is
+ * left alone must come back exactly as it was written. Uses NoteSearch
+ * (search.js) to decode character references; used by explorer.js. */
 var NoteMarkdown = (() => {
+  // The elements that have no end tag, and those that make a block of their own.
   const VOID = new Set("area base br col embed hr img input link meta param source track wbr".split(" "));
   const BLOCKS = new Set(("address article aside blockquote dd details div dl dt figcaption figure footer h1 h2 h3 h4 h5 h6 "
     + "header hr li main nav ol p pre section table tbody td tfoot th thead tr ul").split(" "));
   // A comment, or a tag, whose quoted attribute values may contain ">".
   const NODE = /<!--[\s\S]*?-->|<(\/?)([A-Za-z][^\s\/>]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
+  // Any tag at all: those of a line are set aside while it is converted.
   const TAG = /<[^>"']*(?:(?:"[^"]*"|'[^']*')[^>"']*)*>/g;
 
   // The note as a tree. Every node knows where it sits in the source, so that
@@ -45,6 +53,8 @@ var NoteMarkdown = (() => {
     return root;
   }
 
+  // The value of an attribute of a node, its character references decoded;
+  // null when the node has no such attribute.
   function attribute(node, name) {
     for (let match of node.attrs.matchAll(/([^\s"'=<>\/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
       if (match[1].toLowerCase() === name) return NoteSearch.decode(match[2] ?? match[3] ?? match[4] ?? "");
@@ -54,6 +64,8 @@ var NoteMarkdown = (() => {
 
   // ---- Note to Markdown -----------------------------------------------------
 
+  // How a line of Markdown begins when it is a list item, a quotation or a
+  // table row.
   const LIST_LINE = /^\s*(?:[-*+]|\d{1,9}[.)])\s/, QUOTE_LINE = /^\s*>/, TABLE_LINE = /^\s*\|/;
 
   // Emphasis marks go around the words, not around the spaces beside them.
@@ -62,6 +74,8 @@ var NoteMarkdown = (() => {
     return match[2] ? match[1] + mark + match[2] + mark + match[3] : content;
   }
 
+  // The Markdown of what sits inside a block: text, emphasis, code, links,
+  // images. verbatim: inside code, where spaces and line breaks are kept.
   function inline(nodes, verbatim = false) {
     let out = "";
     for (let node of nodes) {
@@ -112,6 +126,8 @@ var NoteMarkdown = (() => {
       .replace(/^\n+|\s+$/g, "");
   }
 
+  // The rows of a table as lists of cells, wherever they sit in it (thead,
+  // tbody); a table inside a cell is not gone into.
   function tableRows(node, rows = []) {
     for (let child of node.children) {
       if (child.name === "tr") rows.push(child.children.filter(cell => cell.name === "td" || cell.name === "th"));
@@ -120,6 +136,7 @@ var NoteMarkdown = (() => {
     return rows;
   }
 
+  // A table as Markdown rows, the first row taken as the heading.
   function table(node) {
     let rows = tableRows(node);
     if (!rows.length) return "";
@@ -141,6 +158,8 @@ var NoteMarkdown = (() => {
     return lines.join("\n");
   }
 
+  // A list as Markdown lines; what an item holds after its first line is
+  // indented under it.
   function list(node) {
     let lines = [], ordered = node.name === "ol", number = Number(attribute(node, "start")) || 1;
     for (let item of node.children) {
@@ -154,6 +173,9 @@ var NoteMarkdown = (() => {
     return lines.join("\n");
   }
 
+  // The blocks of a run of nodes as { kind, text }, in order: headings,
+  // paragraphs, lists, quotations, code, tables, rules. Text and inline
+  // elements found between two blocks make a paragraph.
   function blocks(nodes) {
     let out = [], run = [];
     let add = (kind, text) => {
@@ -220,6 +242,8 @@ var NoteMarkdown = (() => {
 
   // A space, as a note may hold it at the start of a line.
   const S = "(?:[ \\t\\u00a0]|&nbsp;)";
+  // What each kind of Markdown line looks like in the HTML of a note, where
+  // ">" is written "&gt;" and an indent may be made of "&nbsp;".
   const LINE = {
     blank: new RegExp(`^${S}*$`),
     heading: new RegExp(`^${S}{0,3}(#{1,6})${S}+(.*?)(?:${S}+#+)?${S}*$`),
@@ -232,8 +256,13 @@ var NoteMarkdown = (() => {
     indent: new RegExp(`^${S}+`),
     task: new RegExp(`^\\[([ xX])\\]${S}+`)
   };
+  // The kinds of address a link may be given.
   const SAFE_LINK = /^(?:https?:\/\/|ftp:\/\/|zotero:\/\/|mailto:|tel:)/i;
+  // A piece set aside while a line is converted: its number between two
+  // characters kept for private use, which a note is not expected to hold.
   const HELD = /\uE000(\d+)\uE001/g;
+  // An underscore only marks emphasis at the edge of a word: snake_case is
+  // left alone. Then an address written bare, not already part of a link.
   const WORD = "[\\p{L}\\p{N}_]";
   const STRONG_UNDERSCORE = new RegExp(`(?<!${WORD})__(?=\\S)(.+?)(?<=\\S)__(?!${WORD})`, "gu");
   const EM_UNDERSCORE = new RegExp(`(?<!${WORD})_(?=[^\\s_])(.+?)(?<=[^\\s_])_(?!${WORD})`, "gu");
@@ -295,16 +324,21 @@ var NoteMarkdown = (() => {
     return text;
   }
 
+  // The width of an indent in columns, a tab reaching the next multiple of four.
   function indentWidth(space) {
     let width = 0;
     for (let unit of space.match(/&nbsp;|[\s\S]/g) || []) width = unit === "\t" ? width + 4 - (width % 4) : width + 1;
     return width;
   }
 
+  // The cells of a table row, split at the bars that no backslash precedes.
   function cells(row) {
     return row.split(/(?<!\\)\|/).map(cell => cell.replace(/\\\|/g, "|").replace(new RegExp(`^${S}+|${S}+$`, "g"), ""));
   }
 
+  // The HTML of a list from its items in order, each { indent, ordered,
+  // number, parts }. An item indented by two columns or more under the one
+  // above opens a list inside it.
   function renderList(items) {
     let out = "", stack = [];
     let open = item => {
@@ -475,6 +509,7 @@ var NoteMarkdown = (() => {
   }
 
   return {
+    // parse() is only made public for the tests.
     parse,
 
     // The note as Markdown text. Text that is already Markdown comes out as it

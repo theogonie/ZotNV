@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Build the reproducible ZotNV XPI with the Python standard library."""
+# Run as python3 scripts/build.py, from anywhere. The version is read from
+# manifest.json; tests/runtime/run.py calls this before it installs the plugin.
 import hashlib
 import json
 from pathlib import Path
 import zipfile
 
+# The plugin's folder, and the files that go in the package. A unit test
+# checks that every file the plugin loads is listed here.
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_FILES = (
     "bootstrap.js",
@@ -26,9 +30,14 @@ RUNTIME_FILES = (
     "store.js",
     "strings.js",
 )
+# Where the versions are published: the XPI of each, and the updates.json
+# that tells Zotero which version is the latest.
 RELEASES = "https://github.com/theochass/ZotNV/releases"
 
 
+# Adds one file to the archive with a fixed date and fixed permissions, so
+# that the same sources always give the same XPI, byte for byte, and so the
+# same checksum.
 def add_file(archive, path, name):
     info = zipfile.ZipInfo(name, (2026, 12, 18, 0, 0, 0))
     info.compress_type = zipfile.ZIP_DEFLATED
@@ -36,6 +45,8 @@ def add_file(archive, path, name):
     archive.writestr(info, path.read_bytes())
 
 
+# Writes dist/ZotNV-<version>.xpi, SHA256SUMS.txt and updates.json, after
+# checking that the manifest says what a release needs.
 def build():
     manifest = json.loads((ROOT / "manifest.json").read_text())
     app = manifest["applications"]["zotero"]
@@ -50,6 +61,7 @@ def build():
         for name in sorted(RUNTIME_FILES):
             add_file(archive, ROOT / name, name)
         add_file(archive, ROOT / "LICENSE", "LICENSE")
+    # Read back: the archive is sound, and holds the files meant and no other.
     with zipfile.ZipFile(target) as archive:
         assert archive.testzip() is None
         assert set(archive.namelist()) == set(RUNTIME_FILES) | {"LICENSE"}

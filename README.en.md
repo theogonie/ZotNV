@@ -14,7 +14,7 @@ The captures on this page show fictional notes in a test Zotero profile, with Zo
 
 ## Install
 
-Zotero 10 is required.
+Zotero 10 or Zotero 11 is required.
 
 1. Download `ZotNV-0.5.0.xpi` from the repository's [Releases](https://github.com/theochass/ZotNV/releases) page, or build it (see [Development](#development)).
 2. In Zotero: **Tools → Plugins**, gear menu, **Install Plugin From File…**, then choose the file.
@@ -89,7 +89,7 @@ A note created with ↵ is filed in the collection chosen, in the library chosen
 
 ### Several notes at once
 
-⌘-click (Ctrl-click) adds a note to the selection or takes it out, Shift-click selects up to the note clicked. With the keyboard, in the list: Shift+↑ or ↓ extends the selection, ⌘A selects everything. The right-click menu then offers, for all the selected notes, to pin, copy as Markdown, export, convert Markdown or move to the trash; ⌫ moves them to the trash after a single confirmation.
+⌘-click (Ctrl-click) adds a note to the selection or takes it out, Shift-click selects up to the note clicked. With the keyboard, in the list: Shift+↑ or ↓ extends the selection, ⌘A selects everything. The right-click menu then offers, for all the selected notes, to pin, copy as Markdown, export, convert Markdown or move to the trash; ⌫ moves them to the trash after a single confirmation. A note that the list no longer shows after a new search leaves the selection: nothing is pinned, exported, converted or moved to the trash that is not in sight.
 
 ![Four notes selected in the list; on the right, a reminder of the actions offered by a right click](docs/images/explorer-selection.png)
 
@@ -282,7 +282,7 @@ Only paragraphs of plain text are converted; what is already formatted, citation
 
 ### Export to Markdown files
 
-"Export as Markdown Files…" (right click, for the selection) and "Export Listed Notes as Markdown…" (⋯ menu, for the whole list shown) write one `.md` file per note in the folder chosen. Each file is named after the note's title, without the characters a file name cannot hold, and carries the note's date modified. An existing file is never replaced: the new one gets a number (`Carnet de bord 2.md`).
+"Export as Markdown Files…" (right click, for the selection) and "Export Listed Notes as Markdown…" (⋯ menu, for the whole list shown) write one `.md` file per note in the folder chosen. Each file is named after the note's title, without the characters a file name cannot hold, and carries the note's date modified. An existing file is never replaced: the new one gets a number (`Carnet de bord 2.md`). A note that cannot be written does not stop the others: the message then says how many were.
 
 ## Limits
 
@@ -295,7 +295,7 @@ Only paragraphs of plain text are converted; what is already formatted, citation
 - The page's colours stop at the text of the note: the editor's toolbar and the panes under the note keep Zotero's. A dark pair therefore goes better with Zotero's dark theme. The line lengths given were measured with Zotero's own typeface and a French text; another typeface shifts them, and a monospaced one gives medium lines of 50 characters.
 - A typeface chosen and later uninstalled leaves the text in a typeface of the same kind; a character it lacks is drawn the same way.
 - The window of its own has its File, Edit and Window menus, those of Zotero's note windows; it has neither the tab bar nor the Tools menu of the main window.
-- Tested with Zotero 10.0.11 on macOS, in French and in English. Windows, Linux and other versions of Zotero have not been tried; Zotero 9 refuses to install the plugin.
+- Tested with Zotero 10.0.11 and Zotero 11.0 on macOS, in French and in English. Windows, Linux and other versions of Zotero have not been tried; Zotero 9 refuses to install the plugin.
 - The plugin relies on internal parts of Zotero (tabs, note editor) that a future version may change. The checks described below are there to detect it.
 
 ## Development

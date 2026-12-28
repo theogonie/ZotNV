@@ -1,16 +1,27 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* Shows, in the note that is open, the words that were searched for and the
  * [[links]] to other notes. Nothing is written in the note: the marks are
- * painted over its text. */
+ * painted over its text. There is one highlighter per tab, made by the
+ * explorer (explorer.js), which tells it when the note or the search changes.
+ * It works in the document of Zotero's note editor (the frame #editor-view),
+ * on the element that holds the text (.ProseMirror): both names are Zotero's
+ * own, and were they to change nothing would be marked. */
 var NoteHighlighter = class NoteHighlighter {
+  // The elements whose text is searched as one piece: a match does not run
+  // from one of them into the next.
   static BLOCKS = "p,h1,h2,h3,h4,h5,h6,li,td,th,pre,blockquote,div";
   // A note longer than this is not searched: marking it would slow typing down.
+  // And no more marks than this are painted in one note.
   static LIMIT = { text: 600000, ranges: 2000 };
+  // The colours of the marks on Zotero's own page, light or dark; a page with
+  // colours of its own (page.js) sets others over them.
   static CSS = "::highlight(znx-match){background-color:rgba(255,212,0,.45);color:inherit}"
     + "::highlight(znx-link){color:#2e6fd9;text-decoration:underline}"
     + "@media (prefers-color-scheme:dark){::highlight(znx-match){background-color:rgba(255,212,0,.32)}"
     + "::highlight(znx-link){color:#7fb0ff}}";
 
+  // explorer: the NoteExplorer whose editor is marked. doc is the document
+  // being followed, null until the editor has drawn a note in it.
   constructor(explorer) {
     this.explorer = explorer;
     this.window = explorer.window;
@@ -21,6 +32,7 @@ var NoteHighlighter = class NoteHighlighter {
     this.onClick = event => this.click(event);
   }
 
+  // The frame Zotero's editor draws the note in; null when there is none.
   get frame() {
     return this.explorer.editor?.querySelector?.("#editor-view") || null;
   }
@@ -33,6 +45,8 @@ var NoteHighlighter = class NoteHighlighter {
     this.schedule(60);
   }
 
+  // Mark the note after a delay, in milliseconds. A call replaces the one
+  // still waiting, so that a burst of changes is answered once.
   schedule(delay = 150) {
     if (this.timer) this.window.clearTimeout(this.timer);
     this.timer = this.window.setTimeout(() => {
@@ -43,6 +57,8 @@ var NoteHighlighter = class NoteHighlighter {
   }
 
   // Follow the editor's document: it is made anew when the frame reloads.
+  // The text is watched for changes, clicks are listened for, and the
+  // document is given the style sheet of the marks.
   attach(doc) {
     if (doc === this.doc) return;
     this.detach();
@@ -62,6 +78,7 @@ var NoteHighlighter = class NoteHighlighter {
     }
   }
 
+  // Stops following the document, and takes back what attach() put there.
   detach() {
     if (!this.doc) return;
     let doc = this.doc;
@@ -81,6 +98,7 @@ var NoteHighlighter = class NoteHighlighter {
     this.observer = null;
   }
 
+  // Called when the tab closes.
   destroy() {
     if (this.timer) this.window.clearTimeout(this.timer);
     this.timer = null;
@@ -88,6 +106,8 @@ var NoteHighlighter = class NoteHighlighter {
   }
 
   // The text of the note as blocks: each one its text nodes and their lengths.
+  // A block is { parent, nodes, lengths, text }, the text being that of its
+  // nodes put together. Returns [] for a note too long to be marked.
   blocks(root) {
     let doc = root.ownerDocument, blocks = [], last = null, size = 0;
     let walker = doc.createTreeWalker(root, 4 /* NodeFilter.SHOW_TEXT */);
@@ -105,6 +125,10 @@ var NoteHighlighter = class NoteHighlighter {
     return blocks;
   }
 
+  // Marks the open note: the words of the search the list shows, and every
+  // [[link]]. Runs, after a delay, whenever the note, the search or the text
+  // changes; while the editor has not drawn the note yet it tries again, for
+  // six seconds at most.
   apply() {
     let explorer = this.explorer;
     if (!explorer.tab) return;
@@ -119,6 +143,8 @@ var NoteHighlighter = class NoteHighlighter {
     let shown = explorer.root.getAttribute("data-note") === "shown";
     let terms = shown && explorer.highlight && query?.terms.length ? query.terms : [];
     let matches = [], links = [];
+    // A range of the document from two positions in a block, as
+    // NoteSearch.spans() gives them.
     let range = (block, [[from, start], [to, end]]) => {
       let made = doc.createRange();
       made.setStart(block.nodes[from], start);
@@ -145,6 +171,7 @@ var NoteHighlighter = class NoteHighlighter {
 
   // Painted with CSS highlights where the editor's engine has them, and as
   // "find" selections otherwise; links are only shown with the former.
+  // view: the window of the editor's frame. matches, links: DOM ranges.
   paint(view, matches, links) {
     let registry = view.CSS?.highlights;
     if (registry && view.Highlight) {
@@ -154,6 +181,8 @@ var NoteHighlighter = class NoteHighlighter {
       }
       return;
     }
+    // Firefox's own selection for "find in page", reached through the frame's
+    // docShell.
     let controller = view.docShell.QueryInterface(Ci.nsIInterfaceRequestor).getInterface(Ci.nsISelectionDisplay)
       .QueryInterface(Ci.nsISelectionController);
     let selection = controller.getSelection(Ci.nsISelectionController.SELECTION_FIND);
@@ -161,6 +190,7 @@ var NoteHighlighter = class NoteHighlighter {
     for (let range of matches) selection.addRange(range);
   }
 
+  // Scrolls the note so that a range shows, unless it already does.
   reveal(view, range) {
     let rect = range.getBoundingClientRect();
     if (rect.top >= 0 && rect.bottom <= view.innerHeight) return;
@@ -178,6 +208,7 @@ var NoteHighlighter = class NoteHighlighter {
     this.explorer.followLink(title);
   }
 
+  // The title named by the [[link]] under a point of the editor's frame, or null.
   linkAt(x, y) {
     let doc = this.doc, root = doc.querySelector(".ProseMirror");
     let caret = doc.caretPositionFromPoint?.(x, y);

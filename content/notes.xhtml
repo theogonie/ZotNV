@@ -7,6 +7,12 @@
 <!-- The window the explorer lives in when it is taken out of its tab. It is laid out as Zotero's own window for a
      note (chrome://zotero/content/note.xhtml): the same scripts, which bring Zotero's note editor and the Edit
      menu, and the same menus. The explorer itself is put in #znx-host by the plugin. -->
+<!-- The window is reached at chrome://zotnv/content/notes.xhtml, an address bootstrap.js registers when the plugin
+     starts, and is opened by NoteExplorer.openWindow() in explorer.js. Every chrome://zotero/ and chrome://global/
+     address below, and every name of a text, is Zotero's or Firefox's own. Should one of the scripts go in a later
+     version, the others are still loaded (see below), and the plugin gives the window up for its tab if the
+     explorer cannot be made in it; a text that goes leaves its menu entry without a name. The window remembers
+     its place and size by itself (persist), and windowtype tells it apart from Zotero's other windows. -->
 <window
 	id="zotnv-notes-window"
 	orient="vertical"
@@ -18,6 +24,7 @@
 	xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
 	xmlns:html="http://www.w3.org/1999/xhtml"
 >
+	<!-- The files of Firefox and of Zotero that hold the names of the menus and of their entries. -->
 	<linkset>
 		<html:link rel="localization" href="browser/menubar.ftl"/>
 		<html:link rel="localization" href="browser/browserSets.ftl"/>
@@ -25,22 +32,38 @@
 		<html:link rel="localization" href="zotero.ftl"/>
 	</linkset>
 
+	<!-- Zotero's globals first (include.js defines Zotero), then what Zotero's own note window loads: the keys of
+	     each system, the Edit and Window menus, and Zotero's custom elements, of which the note editor is one. The
+	     last script is the plugin's (notes.js): it tells the plugin when the window has loaded and when it goes.
+	     Each of the others is loaded by itself: one that a later Zotero has renamed or dropped is reported in the
+	     console and must not keep the next ones, the plugin's own least of all, from running. The plugin then finds
+	     out whether the window can hold the explorer, and goes back to its tab if it cannot. -->
 	<script>
-		Services.scriptloader.loadSubScript("chrome://zotero/content/include.js", this);
-		Services.scriptloader.loadSubScript("chrome://zotero/content/platformKeys.js", this);
+		try { Services.scriptloader.loadSubScript("chrome://zotero/content/include.js", this); }
+		catch (error) { console.error(error); }
+		try { Services.scriptloader.loadSubScript("chrome://zotero/content/platformKeys.js", this); }
+		catch (error) { console.error(error); }
 
 		// Mozilla scripts
-		Services.scriptloader.loadSubScript("chrome://global/content/globalOverlay.js", this);
-		Services.scriptloader.loadSubScript("chrome://global/content/contentAreaUtils.js", this);
-		if (Zotero.isMac) {
-			Services.scriptloader.loadSubScript("chrome://global/content/macWindowMenu.js", this);
+		try { Services.scriptloader.loadSubScript("chrome://global/content/globalOverlay.js", this); }
+		catch (error) { console.error(error); }
+		try { Services.scriptloader.loadSubScript("chrome://global/content/contentAreaUtils.js", this); }
+		catch (error) { console.error(error); }
+		try {
+			if (Zotero.isMac) {
+				Services.scriptloader.loadSubScript("chrome://global/content/macWindowMenu.js", this);
+			}
 		}
+		catch (error) { console.error(error); }
 
-		Services.scriptloader.loadSubScript("chrome://zotero/content/editMenuOverlay.js", this);
-		Services.scriptloader.loadSubScript("chrome://zotero/content/customElements.js", this);
+		try { Services.scriptloader.loadSubScript("chrome://zotero/content/editMenuOverlay.js", this); }
+		catch (error) { console.error(error); }
+		try { Services.scriptloader.loadSubScript("chrome://zotero/content/customElements.js", this); }
+		catch (error) { console.error(error); }
 		Services.scriptloader.loadSubScript("chrome://zotnv/content/notes.js", this);
 	</script>
 
+	<!-- Closing the window: from the File menu, and with Cmd or Ctrl and W. -->
 	<commandset id="mainCommandSet">
 		<command id="cmd_close" oncommand="window.close();"/>
 	</commandset>
@@ -49,6 +72,8 @@
 		<key id="key_close" key="W" command="cmd_close" modifiers="accel"/>
 	</keyset>
 
+	<!-- The shortcuts of the Edit menu, as in Zotero's note window. The commands they call (cmd_undo and the
+	     others) are supplied by editMenuOverlay.js. -->
 	<keyset id="editMenuKeys">
 		<key id="key_undo" data-l10n-id="text-action-undo-shortcut" modifiers="accel" command="cmd_undo"/>
 		<!-- l10n and modifiers set in platformKeys.js -->
@@ -60,8 +85,11 @@
 		<key id="key_selectAll" data-l10n-id="text-action-select-all-shortcut" modifiers="accel" command="cmd_selectAll"/>
 	</keyset>
 
+	<!-- Shows what the HTML elements say of themselves in their title, the explorer's buttons among them. -->
 	<tooltip id="html-tooltip" page="true"/>
 
+	<!-- The menus of Zotero's note window: File, Edit and Window. The commands and the key of the Window menu sit
+	     inside the menu bar, as they do there. -->
 	<menubar>
 		<menu id="fileMenu" data-l10n-id="menu-file">
 			<menupopup id="menu_FilePopup">
@@ -103,5 +131,6 @@
 		</menu>
 	</menubar>
 
+	<!-- Where the plugin puts the explorer (NoteExplorer.createTab() in explorer.js). -->
 	<vbox id="znx-host" flex="1"/>
 </window>

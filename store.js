@@ -1,11 +1,20 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* In-memory copy of the notes of one or several libraries, kept current through Zotero's notifier. */
+/* In-memory copy of the notes of one or several libraries, kept current through Zotero's notifier.
+ * The notes are read straight from Zotero's database, once, as entries ready to be searched (NoteSearch.entry()
+ * in search.js); after that, only the items Zotero reports as changed are read again. The explorer (explorer.js)
+ * makes one store for its tab, and a new one each time what the list covers changes. */
 var NoteStore = class NoteStore {
   // Longest stretch of work, in milliseconds, before giving the window a turn.
   static SLICE = 12;
 
   // scope.libraries: the libraries to read. scope.children: the notes attached
   // to a document as well as the standalone ones. A bare number is one library.
+  // onChange({ reset, changed, removed }) is called after the first read
+  // (reset: true) and after each batch of changes, with the ids of the notes
+  // that were updated or added and of those that left. It is also called with
+  // { collections: true } and no note when Zotero tells of a collection that
+  // changed. The store registers with Zotero's notifier here: destroy() must
+  // be called to let it go.
   constructor(scope, onChange) {
     if (typeof scope === "number") scope = { libraries: [scope] };
     this.libraries = [...scope.libraries];
@@ -14,11 +23,15 @@ var NoteStore = class NoteStore {
     this.notes = new Map();
     this.loaded = false;
     this.dead = false;
+    // pending: the ids Zotero reported and that are yet to be read again.
+    // queue: the reads, chained so that they run one after another.
     this.pending = new Set();
     this.queue = Promise.resolve();
-    this.observerID = Zotero.Notifier.registerObserver(this, ["item", "collection-item"], "noteExplorer");
+    this.observerID = Zotero.Notifier.registerObserver(this, ["item", "collection-item", "collection"], "noteExplorer");
   }
 
+  // Stops listening to Zotero and lets go of the notes. A read still under
+  // way comes to nothing, and onChange is not called again.
   destroy() {
     if (this.dead) return;
     this.dead = true;
@@ -27,6 +40,7 @@ var NoteStore = class NoteStore {
     this.pending.clear();
   }
 
+  // Every note, in no particular order.
   list() {
     return Array.from(this.notes.values());
   }
@@ -40,6 +54,12 @@ var NoteStore = class NoteStore {
 
   // Notes in the trash are left out, and so are the notes of a document that
   // is in the trash. Without children, only the notes that have no parent.
+  // Reads notes from the database and returns them as search entries: every
+  // note in scope, or only those among the given item ids. The queries name
+  // tables and columns of Zotero's own schema (items, itemNotes,
+  // deletedItems, itemTags, tags, collectionItems, itemData,
+  // itemDataValues): were a future Zotero to change them, the query would
+  // fail and the tab would say that the notes could not be read.
   async read(ids = null) {
     let scope = `I.itemTypeID = ? AND I.libraryID IN (${this.libraries.map(() => "?").join(",")})`
       + " AND I.itemID NOT IN (SELECT itemID FROM deletedItems)"
@@ -47,11 +67,15 @@ var NoteStore = class NoteStore {
         ? " AND (N.parentItemID IS NULL OR N.parentItemID NOT IN (SELECT itemID FROM deletedItems))"
         : " AND N.parentItemID IS NULL");
     if (ids) scope += ` AND I.itemID IN (${ids.join(",")})`;
+    // The same parameters serve each of the queries below, which all hold the
+    // scope exactly once.
     let params = [Zotero.ItemTypes.getID("note"), ...this.libraries];
     // A query that names its items is used once: Zotero need not keep it prepared.
     let options = ids ? { noCache: true } : undefined;
+    // The FROM and WHERE that the queries share, with room for one more join.
     let from = (join = "") => `FROM items I JOIN itemNotes N ON N.itemID = I.itemID ${join}WHERE ${scope}`;
     let query = sql => Zotero.DB.queryAsync(sql, params, options);
+    // Rows of { id, <name> } gathered as id → the values of <name>.
     let grouped = (rows, name) => {
       let map = new Map();
       for (let row of rows || []) {
@@ -61,6 +85,8 @@ var NoteStore = class NoteStore {
       return map;
     };
 
+    // The notes; then their tags, their collections and, for the notes
+    // attached to a document, the title of that document.
     let rows = await query("SELECT I.itemID AS id, I.key AS key, I.libraryID AS libraryID, I.dateAdded AS added,"
       + ` I.dateModified AS modified, N.note AS note, N.parentItemID AS parentID ${from()}`);
     let tags = grouped(await query("SELECT IT.itemID AS id, T.name AS name FROM itemTags IT JOIN tags T ON T.tagID = IT.tagID"
@@ -101,6 +127,9 @@ var NoteStore = class NoteStore {
     return entries;
   }
 
+  // The first read: every note in scope. Resolves once onChange has been
+  // told; rejects, the failure logged, when the notes cannot be read, and
+  // the store then stays empty.
   load() {
     return this.enqueue(async () => {
       let entries = await this.read();
@@ -113,6 +142,9 @@ var NoteStore = class NoteStore {
 
   // Re-read the given items: those that are still notes in scope are updated
   // or added, the others are dropped.
+  // ids: item ids of any kind; what is not a note in scope is not found, and
+  // that is all. Does nothing until the first read is done. Resolves when
+  // this read is.
   refresh(ids) {
     ids = [...new Set(ids.map(Number).filter(Number.isInteger))];
     if (!ids.length) return this.queue;
@@ -121,6 +153,7 @@ var NoteStore = class NoteStore {
       if (this.children) ids = await this.withChildren(ids);
       if (this.dead) return;
       let found = new Map();
+      // In batches: a query that names thousands of items is slow to prepare.
       for (let start = 0; start < ids.length; start += 500) {
         for (let entry of await this.read(ids.slice(start, start + 500))) found.set(entry.id, entry);
       }
@@ -140,6 +173,8 @@ var NoteStore = class NoteStore {
 
   // A document that is renamed, trashed, restored or filed in a collection
   // changes what its notes show: they are re-read with it.
+  // Returns the ids, with those of the notes attached to these items: the
+  // ones listed now, and the ones the database knows of.
   async withChildren(ids) {
     let all = new Set(ids);
     for (let entry of this.notes.values()) if (entry.parentID != null && all.has(entry.parentID)) all.add(entry.id);
@@ -152,14 +187,29 @@ var NoteStore = class NoteStore {
   }
 
   // Loads and refreshes run one at a time, in the order they were requested.
+  // Returns the promise of the task itself, which may reject; the queue logs
+  // the failure and carries on with the next task.
   enqueue(task) {
     let run = this.queue.then(() => (this.dead ? undefined : task()));
     this.queue = run.catch(error => Zotero.logError(error));
     return run;
   }
 
+  // Called by Zotero's notifier for every change to an item, and for every
+  // item put in a collection or taken out of one. The ids are gathered, and
+  // read again together. Called for every change to a collection as well.
   notify(event, type, ids) {
     if (this.dead) return;
+    if (type === "collection") {
+      // A collection made, renamed, moved, trashed, restored or erased
+      // changes no note, and nothing is read again. It can change which
+      // notes a collection holds with the collections inside it, so whoever
+      // limits its list to a collection is told, whatever the event is
+      // called. Before the first read there is nothing to say: the notes
+      // will be announced all together.
+      if (this.loaded) this.onChange({ collections: true, changed: [], removed: [] });
+      return;
+    }
     if (type === "collection-item") {
       // "collectionID-itemID": the item entered or left a collection.
       if (event !== "add" && event !== "remove") return;

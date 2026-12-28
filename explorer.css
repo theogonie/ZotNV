@@ -3,12 +3,15 @@
 /* ---- Main window ---------------------------------------------------------- */
 
 /* Icons are set from the script: this stylesheet may not link to chrome:// images. */
+/* The button beside the tab bar takes the colour of the toolbar's text. */
 #znx-open {
   fill: currentColor;
   -moz-context-properties: fill, fill-opacity;
 }
 
 /* The context pane belongs to reader and note tabs. */
+/* The attribute is set by the script while the explorer's tab is the one
+   shown; the two ids are Zotero's own. */
 :root[znx-active] #zotero-context-pane,
 :root[znx-active] #zotero-context-splitter {
   display: none !important;
@@ -16,6 +19,9 @@
 
 /* ---- Tab ------------------------------------------------------------------ */
 
+/* The root of the explorer: a column that fills the tab, in Zotero's colours.
+   Zotero's custom properties are used where it has them, each with a value
+   to fall back on. */
 #znx-root {
   --znx-accent: var(--color-accent, #4072e5);
   --znx-accent-text: var(--color-accent-text, #fff);
@@ -35,6 +41,7 @@
   font-size: 13px;
 }
 
+/* The bar across the top: the search field, then the ⋯ button. */
 .znx-bar {
   flex: none;
   display: flex;
@@ -45,6 +52,8 @@
   border-bottom: 1px solid var(--znx-divider);
 }
 
+/* The search field as it is seen: a rounded box that holds the magnifier,
+   the input, the "new note" hint, the count and the button that clears. */
 .znx-search {
   flex: 1;
   min-width: 0;
@@ -59,6 +68,7 @@
   background: var(--material-background, #fff);
 }
 
+/* One of Zotero's icons, in the colour of secondary text. */
 .znx-img {
   flex: none;
   width: 16px;
@@ -68,11 +78,13 @@
   pointer-events: none;
 }
 
+/* The box is ringed while the keyboard is in it. */
 .znx-search:focus-within {
   border-color: var(--znx-accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--znx-accent) 30%, transparent);
 }
 
+/* The input itself, bare inside the box, and its placeholder. */
 .znx-query {
   flex: 1;
   min-width: 0;
@@ -92,6 +104,7 @@
   opacity: .8;
 }
 
+/* "↵ New note", shown in the field when Enter would create a note. */
 .znx-hint {
   flex: none;
   padding: 2px 7px;
@@ -103,6 +116,7 @@
   white-space: nowrap;
 }
 
+/* The number of notes listed, or a short message in its place. */
 .znx-count {
   flex: none;
   color: var(--fill-secondary, #777);
@@ -111,6 +125,7 @@
   white-space: nowrap;
 }
 
+/* Hidden is hidden, whatever display the rules above give. */
 .znx-hint[hidden],
 .znx-clear[hidden] {
   display: none;
@@ -131,6 +146,8 @@
   display: none;
 }
 
+/* One tag offered: a pill. The first, which Tab writes out, is ringed in
+   the accent colour and shows the sign of the key. */
 .znx-tag {
   appearance: none;
   display: inline-flex;
@@ -168,6 +185,8 @@
   font-size: .85em;
 }
 
+/* A button that is only an icon: the ⋯ button, and the smaller round one
+   that clears the search. */
 .znx-icon {
   flex: none;
   width: 28px;
@@ -202,6 +221,7 @@
   border-radius: 50%;
 }
 
+/* Under the bar: the list and the note, side by side or one above the other. */
 .znx-body {
   flex: 1;
   min-width: 0;
@@ -215,6 +235,7 @@
 
 /* ---- List ------------------------------------------------------------------ */
 
+/* The pane of the list. Its width, or its height, is set from the script. */
 .znx-list-pane {
   flex: 0 0 320px;
   min-width: 0;
@@ -223,6 +244,22 @@
   background: var(--material-sidepane, #f2f2f2);
 }
 
+/* The size set is the one last chosen, perhaps in a larger window: here it
+   is held between the least size of the list and what leaves the note 240
+   pixels, the bounds that the script keeps while the splitter is dragged.
+   Where both cannot be had, the least size wins. */
+#znx-root[data-layout="side"] .znx-list-pane {
+  min-width: 180px;
+  max-width: calc(100% - 240px);
+}
+
+#znx-root[data-layout="stack"] .znx-list-pane {
+  min-height: 180px;
+  max-height: calc(100% - 240px);
+}
+
+/* The list scrolls. The spacer inside it is as tall as all the rows
+   together, and the rows in view are placed in it by the script. */
 .znx-list {
   flex: 1;
   min-width: 0;
@@ -237,6 +274,8 @@
   width: 100%;
 }
 
+/* A row: a grid whose columns depend on the layout, further down. Its
+   height comes from the script, with the text size. */
 .znx-row {
   position: absolute;
   top: 0;
@@ -261,6 +300,7 @@
   gap: calc(5px * var(--znx-zoom));
 }
 
+/* The pin, sized with the text. */
 .znx-pin {
   width: calc(12px * var(--znx-zoom));
   height: calc(12px * var(--znx-zoom));
@@ -272,6 +312,8 @@
   display: none;
 }
 
+/* The title, on one line, cut short with an ellipsis; a note without one
+   says so in italics. */
 .znx-title {
   flex: 0 1 auto;
   min-width: 0;
@@ -308,6 +350,7 @@
   display: none;
 }
 
+/* The date, in figures of equal width so that dates line up. */
 .znx-date {
   color: var(--fill-secondary, #777);
   font-size: calc(11px * var(--znx-zoom));
@@ -316,12 +359,14 @@
   white-space: nowrap;
 }
 
+/* Some of the note's text. */
 .znx-excerpt {
   overflow: hidden;
   color: var(--fill-secondary, #777);
   font-size: calc(12px * var(--znx-zoom));
 }
 
+/* The words of the search, marked in the list. */
 .znx-row mark {
   border-radius: 2px;
   background: var(--accent-highlight, rgba(255, 224, 0, .5));
@@ -402,6 +447,8 @@
 
 /* ---- Splitter and editor -------------------------------------------------- */
 
+/* The line between the list and the note: one pixel to see, nine to catch
+   with the pointer. */
 .znx-splitter {
   flex: 0 0 1px;
   position: relative;
@@ -421,6 +468,8 @@
   cursor: row-resize;
 }
 
+/* The pane of the note: Zotero's editor, and over it the pane shown when no
+   note is. */
 .znx-editor-pane {
   flex: 1;
   min-width: 0;
@@ -431,10 +480,12 @@
   background: var(--material-background, #fff);
 }
 
+/* While the splitter is dragged, the editor's frame must not take the pointer. */
 .znx-dragging .znx-editor-pane {
   pointer-events: none;
 }
 
+/* Zotero's editor fills the pane. */
 #znx-root note-editor.znx-editor {
   flex: 1;
   min-height: 0;
@@ -455,6 +506,8 @@
   visibility: hidden;
 }
 
+/* What the pane says when no note is selected, or several: centred, over
+   the hidden editor. */
 .znx-empty {
   position: absolute;
   inset: 0;
@@ -484,6 +537,7 @@
 }
 
 
+/* Its two texts: what can be done, then how. */
 .znx-empty-title {
   max-width: 520px;
   font-size: 15px;

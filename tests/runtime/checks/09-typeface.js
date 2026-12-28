@@ -21,7 +21,7 @@ let frame = () => x.editor.querySelector("#editor-view");
 let page = selector => frame().contentDocument?.querySelector(selector);
 await until(() => page(".primary-editor > p"), 8000);
 await sleep(300);
-let style = (node, name) => node.ownerGlobal.getComputedStyle(node).getPropertyValue(name);
+let style = (node, name) => node.ownerDocument.defaultView.getComputedStyle(node).getPropertyValue(name);
 // The families of the typefaces that really draw a piece of the note, lower case.
 let drawn = selector => {
   let range = frame().contentDocument.createRange();

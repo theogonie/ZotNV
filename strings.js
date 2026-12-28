@@ -1,6 +1,11 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Interface texts. The language follows Zotero's; English is the fallback. */
+/* Interface texts. The language follows Zotero's; English is the fallback.
+ * The explorer reads them through its t() method (explorer.js), which fills the
+ * {placeholders}; bootstrap.js takes "unsupported" from here as well. The
+ * settings pane has its own texts, in locale/. A test checks that both
+ * languages define the same keys, with the same placeholders. */
 var NoteExplorerStrings = {
+  // English, also used for a key that another language lacks.
   en: {
     tabTitle: "Notes",
     open: "Note Explorer",
@@ -98,6 +103,7 @@ var NoteExplorerStrings = {
     exportTitle: "Folder for the Markdown files",
     exported: "{n} notes exported",
     exportedOne: "1 note exported",
+    exportedSome: "Export incomplete: {n} of {total} notes written",
     exportError: "The export failed",
     copyLink: "Copy [[Link]] to This Note",
     backlinks: "Notes Linking Here",
@@ -107,8 +113,10 @@ var NoteExplorerStrings = {
     collection: "Collection",
     collectionNamed: "Collection: {name}",
     allCollections: "All Collections",
-    unsupported: "ZotNV cannot run in this version of Zotero: it lacks {what}. Look for an update of the plugin."
+    unsupported: "ZotNV cannot run in this version of Zotero: it lacks {what}. Look for an update of the plugin.",
+    tabFailed: "ZotNV could not open its tab: {error}. If Zotero was updated lately, look for an update of the plugin."
   },
+  // French.
   fr: {
     tabTitle: "Notes",
     open: "Explorateur de notes",
@@ -206,6 +214,7 @@ var NoteExplorerStrings = {
     exportTitle: "Dossier où écrire les fichiers Markdown",
     exported: "{n} notes exportées",
     exportedOne: "1 note exportée",
+    exportedSome: "Export incomplet : {n} sur {total} notes écrites",
     exportError: "L’export a échoué",
     copyLink: "Copier le lien [[…]] vers cette note",
     backlinks: "Notes qui renvoient ici",
@@ -215,6 +224,7 @@ var NoteExplorerStrings = {
     collection: "Collection",
     collectionNamed: "Collection : {name}",
     allCollections: "Toutes les collections",
-    unsupported: "ZotNV ne peut pas fonctionner dans cette version de Zotero : il y manque {what}. Cherchez une mise à jour de l’extension."
+    unsupported: "ZotNV ne peut pas fonctionner dans cette version de Zotero : il y manque {what}. Cherchez une mise à jour de l’extension.",
+    tabFailed: "ZotNV n’a pas pu ouvrir son onglet : {error}. Si Zotero vient d’être mis à jour, cherchez une mise à jour de l’extension."
   }
 };

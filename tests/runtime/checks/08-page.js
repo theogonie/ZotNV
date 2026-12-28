@@ -19,7 +19,7 @@ let frame = () => x.editor.querySelector("#editor-view");
 let page = selector => frame().contentDocument?.querySelector(selector);
 await until(() => page(".primary-editor > p"), 8000);
 await sleep(300);
-let style = (node, name) => node.ownerGlobal.getComputedStyle(node).getPropertyValue(name);
+let style = (node, name) => node.ownerDocument.defaultView.getComputedStyle(node).getPropertyValue(name);
 let px = (node, name) => Math.round(parseFloat(style(node, name)) * 10) / 10;
 let pages = ["pageTheme", "pageWidth", "pageMargins", "pageLine", "pageParagraphs"];
 let kept = () => pages.map(name => Zotero.Prefs.get("noteExplorer." + name));

@@ -1,3 +1,4 @@
+/* store.js: the notes read from a stand-in for Zotero's database, and kept current through its notifications. */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createZotero, loadPlugin, sleep } = require("./helpers.cjs");
@@ -298,4 +299,28 @@ test("tags are counted over the notes that are listed", async () => {
   Zotero.addNote("<h1>Trois</h1>", { notify: false });
   await store.load();
   assert.deepEqual(JSON.parse(JSON.stringify([...store.tagCounts()].sort())), [["lecture", 2], ["À lire", 1]]);
+});
+
+test("a collection that changes is told of once the notes are read, and no note is read again", async () => {
+  let Zotero = createZotero();
+  let { NoteStore } = loadPlugin(Zotero, ["search.js", "store.js"]);
+  Zotero.addNote("<p>Premier</p>", { collections: [10] });
+  Zotero.addCollection(10);
+  let changes = [];
+  let store = new NoteStore(1, change => changes.push(change));
+  // Before the first read nothing is said: the notes are announced all together.
+  Zotero.addCollection(11, { parentID: 10, notify: true });
+  assert.equal(changes.length, 0);
+  await store.load();
+  changes.length = 0;
+  let queries = Zotero.queries.length;
+  Zotero.addCollection(12, { parentID: 10, notify: true });
+  Zotero.addCollection(12, { parentID: 10, deleted: true, notify: true });
+  Zotero.eraseCollection(12);
+  await sleep(10);
+  assert.deepEqual(JSON.parse(JSON.stringify(changes)), Array(3).fill({ collections: true, changed: [], removed: [] }));
+  assert.equal(Zotero.queries.length, queries);
+  store.destroy();
+  Zotero.addCollection(13, { notify: true });
+  assert.equal(changes.length, 3);
 });

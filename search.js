@@ -1,6 +1,15 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Pure text and search helpers, shared with the dependency-free tests. */
+/* Pure text and search helpers, shared with the dependency-free tests: nothing
+ * here touches Zotero or a window. A note becomes an "entry" (entry()) and the
+ * text of the search field a query (parseQuery()); search() lists the entries
+ * a query matches, best first; title(), excerpt() and ranges() say what to
+ * highlight; the rest serves the tags offered while typing and the [[links]]
+ * between notes. Texts are compared in a "search form" (fold()): lower case,
+ * no accents, the punctuation a keyboard types. Used by store.js, explorer.js,
+ * highlight.js and markdown.js as NoteSearch. */
 var NoteSearch = (() => {
+  // Combining marks, which folding takes off; and what tells, at little cost,
+  // that a text has anything to fold besides its capitals.
   const MARKS = /\p{M}+/gu;
   const NON_ASCII = /[^\x00-\x7f]/;
 
@@ -25,17 +34,19 @@ var NoteSearch = (() => {
   // A date filter: > since, < before, = during; a year, a month or a day
   // (2026, 2026-11, 2026-11-05), or an age counted back from now (7j, 2w).
   const DATE = /^([<>=])(?:(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?|(\d{1,4})([jdswmay]))$/i;
+  // The length in days of each unit of an age: jours or days, semaines or
+  // weeks, months of 30 days, années or years.
   const DAYS = { j: 1, d: 1, s: 7, w: 7, m: 30, a: 365, y: 365 };
   // [[Title]], a link to the note of that title.
   const LINK = /\[\[([^\[\]\n]+)\]\]/g;
+  // A character reference: &name;, &#233; or &#xE9;.
   const ENTITY = /&(#[xX][0-9a-fA-F]+|#[0-9]+|[A-Za-z][A-Za-z0-9]*);/g;
-  // A tag, whose quoted attribute values may contain ">".
-  const TAG = /<[^>"']*(?:(?:"[^"]*"|'[^']*')[^>"']*)*>/g;
   // Tags that start or end a line of text, and those that only part two words.
   const BREAKS = new Set(("br hr p div h1 h2 h3 h4 h5 h6 li ul ol blockquote pre tr table dt dd section article figure "
     + "figcaption").split(" "));
   const CELLS = new Set(["td", "th"]);
 
+  // The name of a tag in lower case: "p" for <p class="x"> as for </p>.
   function tagName(tag) {
     let start = tag.charCodeAt(1) === 47 ? 2 : 1, end = start;
     for (; end < tag.length; end++) {
@@ -44,8 +55,110 @@ var NoteSearch = (() => {
     }
     return tag.slice(start, end).toLowerCase();
   }
+
+  // The markup of a note is taken out by the four functions below. Each
+  // gives what an expression would, and is written so that the time it
+  // takes stays in proportion to the length of the note whatever the note
+  // holds. An expression alone starts over from each "<" that nothing
+  // closes, and reads to the end of the text each time: on a long note of
+  // broken markup (a quotation mark left open in every tag, say) that took
+  // seconds, then minutes, each time the notes were read.
+
+  // Nothing that ends with `mark` can be found after the last `mark` of a
+  // text: `work` is given the text up to there, and what follows is left as
+  // it is. In what `work` is given, a search for `mark` does not run on to
+  // the end for nothing.
+  function upToLast(text, mark, work) {
+    let last = text.lastIndexOf(mark);
+    if (last < 0) return text;
+    let end = last + mark.length;
+    return work(text.slice(0, end)) + text.slice(end);
+  }
+
+  // Style sheets and scripts are no text of the note: each goes with what
+  // it holds, and leaves a space. As replace() would with
+  // /<(style|script)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, except that once one
+  // of the two is found with nothing to close it, no later one of the same
+  // name is looked for: nothing closes it either.
+  function dropBlocks(html) {
+    let opening = /<(style|script)\b[^>]*>/gi, closing = { style: /<\/style\s*>/gi, script: /<\/script\s*>/gi };
+    // The names still looked for.
+    let names = ["style", "script"];
+    let out = "", copied = 0;
+    for (let match; (match = opening.exec(html)); ) {
+      let name = match[1].toLowerCase(), close = closing[name];
+      close.lastIndex = opening.lastIndex;
+      if (!close.exec(html)) {
+        // Not an element. Only the other name is looked for from here on,
+        // and one of that name may start inside what was just read.
+        names = names.filter(other => other !== name);
+        if (!names.length) break;
+        opening = new RegExp(`<(${names[0]})\\b[^>]*>`, "gi");
+        opening.lastIndex = match.index + 1;
+        continue;
+      }
+      out += html.slice(copied, match.index) + " ";
+      copied = opening.lastIndex = close.lastIndex;
+    }
+    return copied ? out + html.slice(copied) : html;
+  }
+
+  // Replaces every tag of a text by what replace(tag) gives. A tag runs from
+  // "<" to the first ">" that is not inside a quoted attribute value, as
+  // with /<[^>"']*(?:(?:"[^"]*"|'[^']*')[^>"']*)*>/g. The text is read one
+  // character at a time, in one of three states: outside quotation marks
+  // (1), inside "…" (2), inside '…' (4). A "<" that nothing closes is left
+  // where it is, and the reading starts again from the next one.
+  function replaceTags(html, replace) {
+    let length = html.length, out = "", copied = 0;
+    // For each place, the states in which a reading has passed it. A reading
+    // that comes to a place already passed in the same state can only end as
+    // the earlier one did, with nothing found, and stops there: no place is
+    // read more than three times. The table is only made once a "<" was
+    // found that nothing closes, which sound markup never has.
+    let passed = null;
+    for (let start = html.indexOf("<"); start >= 0; start = html.indexOf("<", start + 1)) {
+      let state = 1, end = -1;
+      for (let at = start + 1; at < length; at++) {
+        if (passed) {
+          if (passed[at] & state) break;
+          passed[at] |= state;
+        }
+        let code = html.charCodeAt(at);
+        if (state === 1) {
+          // ">" closes the tag; a quotation mark opens a value.
+          if (code === 62) {
+            end = at + 1;
+            break;
+          }
+          if (code === 34) state = 2;
+          else if (code === 39) state = 4;
+        }
+        // The same mark closes the value.
+        else if (code === (state === 2 ? 34 : 39)) state = 1;
+      }
+      if (end < 0) {
+        passed ??= new Uint8Array(length);
+        continue;
+      }
+      out += html.slice(copied, start) + replace(html.slice(start, end));
+      copied = end;
+      start = end - 1;
+    }
+    return copied ? out + html.slice(copied) : html;
+  }
+
+  // What a tag leaves in the text: the end of a line, a space, or nothing.
+  function tagText(tag) {
+    let name = tagName(tag);
+    return BREAKS.has(name) ? "\n" : CELLS.has(name) ? " " : "";
+  }
+  // The search form of single characters, remembered: the same few hundred
+  // come back in every note.
   const foldCache = new Map();
 
+  // The search form of one character, which may be several ("œ" gives "oe")
+  // or none (a combining accent).
   function foldChar(ch) {
     let folded = foldCache.get(ch);
     if (folded !== undefined) return folded;
@@ -65,6 +178,8 @@ var NoteSearch = (() => {
     return next >= 0xdc00 && next <= 0xdfff ? 2 : 1;
   }
 
+  // The named character references a note may hold: those of Latin-1, listed
+  // in the order of their codes from 160 on, then the others in common use.
   const LATIN1 = ("nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn "
     + "sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc "
     + "Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute "
@@ -81,6 +196,8 @@ var NoteSearch = (() => {
     asymp: 8776, ne: 8800, le: 8804, ge: 8805
   })) ENTITIES.set(name, code);
 
+  // The character a reference stands for. A reference that names nothing
+  // known, or no character at all, is left as it is written.
   function decodeEntity(match, body) {
     let code;
     if (body[0] === "#") {
@@ -91,6 +208,8 @@ var NoteSearch = (() => {
     return String.fromCodePoint(code);
   }
 
+  // Ranges put in order, those that touch or overlap made one, and the
+  // empty ones left out.
   function mergeRanges(ranges) {
     ranges.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     let merged = [];
@@ -132,6 +251,9 @@ var NoteSearch = (() => {
     return text.length;
   }
 
+  // The date filter that a word of the search stands for, or null when it
+  // is not one: { from }, { to } or both, in epoch milliseconds, from
+  // included and to excluded. now: the time that ages are counted back from.
   function dateFilter(word, now) {
     let match = DATE.exec(word);
     if (!match) return null;
@@ -160,8 +282,13 @@ var NoteSearch = (() => {
     return length < 5 || length > 31 ? 0 : length < 9 ? 1 : 2;
   }
 
+  // What the near search needs to know of a term, remembered for the few
+  // terms of the search in hand: for each character, the places it holds in
+  // the term, one bit each; how many mistakes are allowed; and the term with
+  // each pair of neighbouring letters exchanged.
   const patterns = new Map();
 
+  // That knowledge for one term, worked out the first time it is asked for.
   function pattern(term) {
     let known = patterns.get(term);
     if (known) return known;
@@ -203,6 +330,8 @@ var NoteSearch = (() => {
     return -1;
   }
 
+  // How many letters must be added, taken away or changed to make one text
+  // of the other.
   function distance(a, b) {
     let row = Array.from({ length: b.length + 1 }, (unused, index) => index);
     for (let i = 1; i <= a.length; i++) {
@@ -268,6 +397,7 @@ var NoteSearch = (() => {
     return code >= 0xdc00 && code <= 0xdfff && before >= 0xd800 && before <= 0xdbff ? index + 1 : index;
   }
 
+  // What the other files use, as NoteSearch.fold(), NoteSearch.search()…
   return {
     // Search form of a text: lower case, no diacritics, keyboard punctuation.
     fold(text) {
@@ -320,17 +450,14 @@ var NoteSearch = (() => {
     // Plain text of a note: one line per block, single spaces, no markup.
     htmlToText(html) {
       if (!html) return "";
-      return String(html)
-        .replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
-        .replace(/<!--[\s\S]*?-->/g, " ")
-        // A block starts a line as well as ending one: the text of a list
-        // item is not glued to the list nested under it.
-        .replace(TAG, tag => {
-          let name = tagName(tag);
-          return BREAKS.has(name) ? "\n" : CELLS.has(name) ? " " : "";
-        })
-        // What is left of a tag that a stray quotation mark kept from matching.
-        .replace(/<[^>]*>/g, "")
+      let text = upToLast(String(html), ">", dropBlocks);
+      text = upToLast(text, "-->", part => part.replace(/<!--[\s\S]*?-->/g, " "));
+      // A block starts a line as well as ending one: the text of a list
+      // item is not glued to the list nested under it.
+      text = replaceTags(text, tagText);
+      // What is left of a tag that a stray quotation mark kept from matching.
+      text = upToLast(text, ">", part => part.replace(/<[^>]*>/g, ""));
+      return text
         .replace(ENTITY, decodeEntity)
         .replace(/[^\S\n]+/g, " ")
         .split("\n").map(line => line.trim()).filter(Boolean).join("\n");
@@ -436,6 +563,23 @@ var NoteSearch = (() => {
         terms, groups, excluded, tags, excludedTags, dates, title,
         key: this.prefixKey(this.fold(title).replace(/\s+/g, " ").trim()),
         active: !!(groups.length || excluded.length || tags.length || excludedTags.length || dates.length)
+      };
+    },
+
+    // A query that asks for one phrase as it is written, without reading
+    // any sign in it as a filter: what a [[link]] to a note, or the search
+    // for the notes that hold one, looks for. A title is free to hold "-",
+    // "#", "|", a date or quotation marks, which parseQuery() would take for
+    // orders. title: what a note created from the search would be called;
+    // none when the phrase is not a title.
+    phraseQuery(phrase, title = "") {
+      let value = this.fold(String(phrase ?? "").normalize("NFC")).replace(/\s+/g, " ").trim();
+      title = String(title ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
+      let groups = value ? [[value]] : [];
+      return {
+        terms: groups.flat(), groups, excluded: [], tags: [], excludedTags: [], dates: [], title,
+        key: this.prefixKey(this.fold(title).replace(/\s+/g, " ").trim()),
+        active: groups.length > 0
       };
     },
 

@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* The page the open note is set on: its colours, its typeface, the length of
    its lines, its margins, the space between lines and between paragraphs, and
-   whether the tags and links stay under it. */
+   whether the tags and links stay under it. Data and pure functions, shared
+   with the tests: explorer.js reads the settings from the preferences, offers
+   them in its menu, and puts the style sheet that css() writes in the frame
+   of Zotero's note editor. */
 
 var NotePage = {
   // Background and text colours that go together: the six pairs ZotEpub offers
@@ -116,6 +119,8 @@ var NotePage = {
   },
 
   // The settings as they are used: anything unknown is the default.
+  // read: a function that gives what is stored for a setting, by name, or an
+  // object of such values.
   settings(read) {
     let settings = {};
     for (let name of this.ALL) {
@@ -125,6 +130,7 @@ var NotePage = {
     return settings;
   },
 
+  // Whether any setting departs from its default.
   changed(settings) {
     return this.ALL.some(name => settings[name] !== this.DEFAULTS[name]);
   },
@@ -183,6 +189,7 @@ var NotePage = {
     return { groups, other: listed ? "" : this.cleanFont(current) };
   },
 
+  // The pair of colours of that name, or null.
   pair(name) {
     return this.PAIRS.find(pair => pair.name === name) ?? null;
   },
@@ -200,6 +207,7 @@ var NotePage = {
     return (light + 0.05) / (dark + 0.05);
   },
 
+  // Whether a pair is light text on a dark background.
   dark(pair) {
     return this.luminance(pair.background) < this.luminance(pair.foreground);
   },
@@ -227,6 +235,7 @@ var NotePage = {
   // page, so that it is darker than a light page and lighter than a dark one.
   // The yellow used on white is exactly as light as the peach and grey pages.
   MARK: "#FF9500",
+  // That colour for a pair, as "#RRGGBB".
   mark(pair) {
     return this.mix(this.MARK, pair.background, this.dark(pair) ? 0.4 : 0.5);
   },
@@ -234,9 +243,13 @@ var NotePage = {
   // The style sheet that sets the editor's page so, or "" when Zotero's own
   // page is what is asked for. It goes in the editor's frame, over the
   // editor's own rules: hence the "!important".
+  // The selectors and the custom properties are those of Zotero's note
+  // editor, as found in Zotero 10: were they renamed, the rules would match
+  // nothing and the page would go back to Zotero's own, without an error.
   css(values) {
     let settings = this.settings(values), rules = [];
     let core = "#editor-container .editor .editor-core", text = core + " .primary-editor";
+    // room: what is declared on the box around the text. body: on the text itself.
     let room = [], body = [];
     let pair = this.pair(settings.theme);
     if (pair) {
