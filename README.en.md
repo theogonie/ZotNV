@@ -16,7 +16,7 @@ The captures on this page show fictional notes in a test Zotero profile, with Zo
 
 Zotero 10 or Zotero 11 is required.
 
-1. Download `ZotNV-0.5.0.xpi` from the repository's [Releases](https://github.com/theochass/ZotNV/releases) page, or build it (see [Development](#development)).
+1. Download the `.xpi` file of the latest version from the repository's [Releases](https://github.com/theochass/ZotNV/releases) page, or build it (see [Development](#development)).
 2. In Zotero: **Tools → Plugins**, gear menu, **Install Plugin From File…**, then choose the file.
 
 Open the explorer with **Tools → Note Explorer**, with the note-shaped button at the right of the tab bar, or with ⇧⌘E (Ctrl+Shift+E on Windows and Linux).
@@ -128,13 +128,29 @@ On Windows and Linux, Ctrl replaces ⌘.
 
 With the keyboard, ⌘+ and ⌘− change both sizes at once, by 10% at each press, while the Notes tab is shown. ⌘0, or "Reset Text Size" in the ⋯ menu, restores the normal size.
 
+The "Note Page" panel (see below) has a "Text Size" row for the text of the note alone: − and +, by the same step as the keyboard, and between them the size, on which a click goes back to 100%.
+
 ![Enlarged text: the list at 120% and the note at 150%](docs/images/explorer-zoom.png)
 
 This setting belongs to the explorer: the note font size chosen in Zotero does not change.
 
 ### Note page
 
-The ⋯ menu → "Note Page" sets the page the note is read and written on. Each choice applies at once and leaves the menu open, so that several can be tried with the note in sight.
+The **Aa** button, at the right of the search field, opens the "Note Page" panel: it sets the page the note is read and written on. Each choice applies at once and the panel stays open, so that several can be tried with the note in sight. It closes with Esc, with a click outside it or with a second click on the button. The ⋯ menu leads to it as well, through "Note Page…".
+
+![The "Note Page" panel, open over a note: colours, typeface, text size, line length, margins, line spacing, paragraphs, formatting toolbar](docs/images/explorer-panneau.png)
+
+From top to bottom, the panel shows:
+
+- **Colours**: seven "Aa" tiles, each in the colours of its page; the one in force is ringed. The pointer resting on a tile gives its name and its contrast;
+- **Typeface**: a list that scrolls, each name written in its own typeface;
+- **Text Size**: − and +, and the size between them;
+- **Line Length**, **Margins**, **Line Spacing**, **Paragraphs**: a row of small drawings for each setting, from the tightest to the widest. The pointer resting on a drawing gives its name;
+- **Formatting Toolbar**: Always, On Selection, Hidden;
+- the **Tags and Links Under the Note** tick box;
+- **Reset the Page**, which returns to the starting values.
+
+With the keyboard, Tab goes from one setting to the next and the arrows change the choice within a row.
 
 | Setting | Choices (in bold, the one you start with) | Without the plugin, Zotero gives |
 | --- | --- | --- |
@@ -144,6 +160,7 @@ The ⋯ menu → "Note Page" sets the page the note is read and written on. Each
 | Margins | Small, **Medium**, Large, Very Large | medium |
 | Line Spacing | Tight (1.35), **Normal** (1.5), Open (1.7), Very Open (1.9) | normal |
 | Paragraphs | Close Together, **Normal**, Spaced Out | normal |
+| Formatting Toolbar | **Always**, On Selection, Hidden | always shown |
 | Tags and Links Under the Note | **shown**, or hidden | shown |
 
 Only one starting value departs from Zotero: lines are of medium length, in a column in the middle of the pane, instead of running across its whole width. Typographers hold 45 to 75 characters a line to be comfortable, and 66 the ideal (R. Bringhurst, *The Elements of Typographic Style*). "Whole Width" gives Zotero's page back; "Reset the Page" returns to the starting values.
@@ -179,21 +196,35 @@ The six colour pairs are those [ZotEpub](https://github.com/theochass/ZotEpub) o
 
 With "Zotero's Own", the bar and the highlight stay as they were. The highlighting you put in a note yourself with Zotero's tool is not changed: it is part of the note, and its colour, half transparent, already blends with that of the page.
 
-From one note to the next, the page keeps its colour. Zotero rebuilds its editor each time the note changes; for that instant it is the page's background that shows, and not white.
+From one note to the next, nothing blinks. Zotero rebuilds its editor each time the note changes, and for that instant it draws nothing: so the previous note stays on the screen until the next one is drawn (since version 0.6.0; before that the pane went empty for an instant). Behind it, the editor's background is the page's, and not white.
 
-**Typeface.** Besides Zotero's own, the menu offers the reading typefaces the computer has, sorted by kind: with serifs, without serifs, easier to make out, of a single width. Each name is written in its own typeface.
+**Typeface.** Besides Zotero's own, the panel offers the reading typefaces the computer has, sorted by kind: with serifs, without serifs, easier to make out, of a single width. Each name is written in its own typeface.
 
 - The plugin ships no typeface. It starts from a selection of typefaces suited to reading and writing on a screen: those [ZotEpub](https://github.com/theochass/ZotEpub) provides for books (Literata, Source Serif 4, Atkinson Hyperlegible Next, Luciole…), others often installed on purpose, then those macOS, Windows and Linux bring (Georgia, Palatino, Charter, Menlo…). Only those the computer has are shown, ten of a kind at most.
-- Another typeface can be named in the preference `extensions.zotero.noteExplorer.pageFont`; the menu then shows it apart.
+- Another typeface can be named in the preference `extensions.zotero.noteExplorer.pageFont`; the panel then shows it apart, at the head of the list.
 - The title, lists, quotations and tables of the note take it; a passage of code keeps the editor's monospaced typeface.
 
-**Tags and Links Under the Note.** Unticked, this entry removes the block Zotero puts under the note (tags, libraries and collections, related), and the note takes the whole height of the pane. Nothing is taken off the note: its tags come back when the entry is ticked again, and stay visible in Zotero's library.
+**Tags and Links Under the Note.** Unticked, this box removes the block Zotero puts under the note (tags, libraries and collections, related), and the note takes the whole height of the pane. Nothing is taken off the note: its tags come back when the box is ticked again, and stay visible in Zotero's library.
 
 ![A note in a typeface with serifs, on a Paper page, without the block of tags and links](docs/images/explorer-page-police.png)
 
-These settings only reach the text of the note open in the explorer. The editor's toolbar, the notes open elsewhere in Zotero and the content of notes do not change: nothing is written in the note. Larger text widens the column to match.
+**Formatting Toolbar.** The toolbar Zotero's editor puts above the note (styles, colours, links, search) is shown in one of three ways:
+
+- **Always**: as in Zotero.
+- **On Selection**: the toolbar takes no room any more. It appears over the top of the note as soon as text is selected in it, and fades away when none is. It also stays while the pointer is on it, while the keyboard is in it or while one of its menus is open. The top of the page keeps the height of the toolbar, whatever the margins: the first line is therefore never covered. Further down a long note, the toolbar covers the top of the text in view for as long as the selection lasts.
+- **Hidden**: the toolbar is not displayed, and the note takes its room.
+
+Without the toolbar, Zotero's shortcuts work as before: ⌘B for bold, ⌘I for italics, ⌘F to search in the note, whose search bar then opens at the top of the note.
+
+![A note without the formatting toolbar: the text starts at the top of the pane](docs/images/explorer-sans-barre.png)
+
+These settings only hold for the note open in the explorer. The notes open elsewhere in Zotero keep their page and their toolbar, and the content of notes does not change: nothing is written in the note. Larger text widens the column to match.
 
 ![The Warm Night pair, in Zotero's dark theme](docs/images/explorer-page-nuit.png)
+
+The panel follows Zotero's theme, light or dark.
+
+![The "Note Page" panel in Zotero's dark theme, on a Warm Night page](docs/images/explorer-panneau-sombre.png)
 
 ### Display options
 
@@ -201,7 +232,7 @@ The ⋯ button also offers:
 
 - sorting by date modified, by date created or by title;
 - the layout, list on the left or list on top;
-- "Note Page": colours, typeface, line length, margins, spacing, and the block of tags and links under the note (see [Note page](#note-page));
+- "Note Page…", which opens the same panel as the Aa button: colours, typeface, text size, line length, margins, spacing, formatting toolbar, and the block of tags and links under the note (see [Note page](#note-page));
 - "Show Note Previews": unticked, the list shows only titles and dates, like nvALT's sidebar. The search still covers the text;
 - "Show Dates": unticked, the list shows no date. With the previews hidden as well, only the titles are left;
 - "Move to a Window of Its Own" (see [A window of its own](#a-window-of-its-own));
@@ -292,7 +323,7 @@ Only paragraphs of plain text are converted; what is already formatted, citation
 - A `[[…]]` link names a note by its title: renaming the note does not update the links that mention it.
 - Export and "Copy as Markdown" carry neither the images stored in Zotero nor the tags; a citation of an item is copied as text.
 - Without a pin tag named in the preferences, pins are not synced.
-- The page's colours stop at the text of the note: the editor's toolbar and the panes under the note keep Zotero's. A dark pair therefore goes better with Zotero's dark theme. The line lengths given were measured with Zotero's own typeface and a French text; another typeface shifts them, and a monospaced one gives medium lines of 50 characters.
+- The page's colours stop at the text of the note: the editor's formatting toolbar and the panes under the note keep Zotero's. A dark pair therefore goes better with Zotero's dark theme. The line lengths given were measured with Zotero's own typeface and a French text; another typeface shifts them, and a monospaced one gives medium lines of 50 characters.
 - A typeface chosen and later uninstalled leaves the text in a typeface of the same kind; a character it lacks is drawn the same way.
 - The window of its own has its File, Edit and Window menus, those of Zotero's note windows; it has neither the tab bar nor the Tools menu of the main window.
 - Tested with Zotero 10.0.11 and Zotero 11.0 on macOS, in French and in English. Windows, Linux and other versions of Zotero have not been tried; Zotero 9 refuses to install the plugin.
@@ -308,7 +339,7 @@ python3 scripts/build.py        # builds dist/ZotNV-<version>.xpi, updates.json 
 python3 tests/runtime/run.py    # checks inside a real Zotero
 ```
 
-**Checks inside Zotero.** `tests/runtime/run.py` starts Zotero without a window on a profile and a data directory made for the occasion in a temporary folder, installs the built package there, runs the scenarios of `tests/runtime/checks/` (install, search, creation, scope of the list, selection and Markdown, editor, preferences, note page, typefaces, colours and dates, window of its own), then quits Zotero and deletes the profile. Your library is neither read nor changed, and the test profile has no network access.
+**Checks inside Zotero.** `tests/runtime/run.py` starts Zotero without a window on a profile and a data directory made for the occasion in a temporary folder, installs the built package there, runs the scenarios of `tests/runtime/checks/` (install, search, creation, scope of the list, selection and Markdown, editor, preferences, note page, typefaces, colours and dates, window of its own, panel of the page and formatting toolbar), then quits Zotero and deletes the profile. Your library is neither read nor changed, and the test profile has no network access.
 
 ```sh
 python3 tests/runtime/run.py --locale en-US     # in another language
@@ -325,7 +356,8 @@ The runner has only been tried on macOS. It is the quickest way to know whether 
 | `content/notes.xhtml`, `content/notes.js` | the window of its own: an empty window of Zotero, with its menus, where the explorer settles |
 | `search.js` | search, filters, close spellings, ranking, excerpts and highlights |
 | `highlight.js` | highlights and links in the open note |
-| `page.js` | page of the open note: colour pairs, typefaces, line length, margins, spacing, block under the note |
+| `page.js` | page of the open note: colour pairs, typefaces, line length, margins, spacing, formatting toolbar, block under the note |
+| `panel.js` | the "Note Page" panel: its tiles, its list of typefaces, its rows of drawings, its keyboard |
 | `markdown.js` | copying a note as Markdown, converting Markdown to formatted text |
 | `store.js` | in-memory copy of the notes, kept up to date by Zotero's notifications |
 | `strings.js` | interface texts, in French and in English |

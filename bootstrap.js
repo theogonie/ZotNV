@@ -37,7 +37,7 @@ async function startup({ id, rootURI, version }) {
   // Each script defines one name in `scope`, where the others find it when
   // they run.
   scope = { Zotero, Services, rootURI, version };
-  for (let file of ["strings.js", "search.js", "markdown.js", "store.js", "highlight.js", "page.js", "explorer.js"]) {
+  for (let file of ["strings.js", "search.js", "markdown.js", "store.js", "highlight.js", "page.js", "panel.js", "explorer.js"]) {
     Services.scriptloader.loadSubScript(rootURI + file, scope);
   }
   // What an explorer made later, for the window of its own, needs to know.

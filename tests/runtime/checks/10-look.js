@@ -80,6 +80,37 @@ let bare = await pixel(...margin());
 editor.style.removeProperty("display");
 same("and with the editor taken away, the frame shows the colour of the page", bare, peach);
 check("(the editor was seen missing " + gaps + " time(s) while the notes changed)", true);
+// Nor does anything of the note go missing meanwhile: what was drawn stays until the next note is.
+// How many points of a rectangle of the main window are dark, as letters and icons are.
+let ink = async (left, top, width, height) => {
+  let bitmap = await win.browsingContext.currentWindowGlobal.drawSnapshot(new win.DOMRect(Math.round(left), Math.round(top), Math.round(width), Math.round(height)), 1, "rgb(255,0,255)");
+  let canvas = doc.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  let context = canvas.getContext("2d");
+  context.drawImage(bitmap, 0, 0);
+  let data = context.getImageData(0, 0, bitmap.width, bitmap.height).data, count = 0;
+  for (let at = 0; at < data.length; at += 4) if (data[at] < 150 && data[at + 1] < 150 && data[at + 2] < 150) count++;
+  return count;
+};
+{
+  let box = frame().getBoundingClientRect(), lines = page(".primary-editor > p").getBoundingClientRect(), bar = page(".toolbar").getBoundingClientRect();
+  // The first lines of the note, and the toolbar above it.
+  let text = [box.left + lines.left, box.top + lines.top, 300, 60], tools = [box.left + bar.left, box.top + bar.top, bar.width, bar.height];
+  let before = [await ink(...text), await ink(...tools)], least = [Infinity, Infinity], held = 0;
+  for (let round = 0; round < 6; round++) {
+    x.select(round % 2 ? first : second, { now: true });
+    for (let start = win.performance.now(); win.performance.now() - start < 300;) {
+      least = [Math.min(least[0], await ink(...text)), Math.min(least[1], await ink(...tools))];
+      if (x.editorPane.querySelector(".znx-still")) held++;
+    }
+  }
+  check("while six notes are shown one after the other, neither the text nor the toolbar is ever missing from the screen",
+    before[0] > 500 && before[1] > 100 && least[0] > before[0] / 2 && least[1] > before[1] / 2, { before, least });
+  await until(() => !x.editorPane.querySelector(".znx-still"), 3000).catch(() => {});
+  same("the picture of the note before was held meanwhile, it is gone once the next note is drawn, and that note is the one asked for",
+    [held > 0, !!x.editorPane.querySelector(".znx-still"), page("h1")?.textContent], [true, false, "Journal du chenal"]);
+}
 Zotero.Prefs.clear("noteExplorer.pageTheme");
 await sleep(200);
 

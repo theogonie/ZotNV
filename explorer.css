@@ -41,7 +41,7 @@
   font-size: 13px;
 }
 
-/* The bar across the top: the search field, then the ⋯ button. */
+/* The bar across the top: the search field, then the "Aa" and ⋯ buttons. */
 .znx-bar {
   flex: none;
   display: flex;
@@ -185,8 +185,8 @@
   font-size: .85em;
 }
 
-/* A button that is only an icon: the ⋯ button, and the smaller round one
-   that clears the search. */
+/* A button that is only an icon: the "Aa" and ⋯ buttons, and the smaller
+   round one that clears the search. */
 .znx-icon {
   flex: none;
   width: 28px;
@@ -221,8 +221,25 @@
   border-radius: 50%;
 }
 
-/* Under the bar: the list and the note, side by side or one above the other. */
+/* "Aa", which opens the panel of the page: two letters in the colour of the
+   icons beside it, and held down for as long as the panel is open. */
+.znx-page-button {
+  color: var(--fill-secondary, #777);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.znx-page-button[aria-expanded="true"] {
+  background-color: var(--fill-quarternary, rgba(0, 0, 0, .1));
+  color: var(--fill-primary, #222);
+}
+
+/* Under the bar: the list and the note, side by side or one above the other.
+   The panel of the page is placed in it, over both. */
 .znx-body {
+  position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -501,6 +518,14 @@
   display: none;
 }
 
+/* The picture of the note as it was, held over the editor while Zotero makes
+   its editor anew for the next note: it takes no click and no key. */
+.znx-still {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+
 /* Hidden, not removed: the editor's frame keeps its document. */
 #znx-root:is([data-note="none"], [data-note="many"]) note-editor.znx-editor {
   visibility: hidden;
@@ -550,4 +575,313 @@
   font-size: 12px;
   line-height: 1.6;
   white-space: pre-line;
+}
+
+/* ---- Panel of the page ------------------------------------------------------ */
+
+/* The panel that sets the page of the note (panel.js): under the bar, at
+   the right, over the list and the note, and above the splitter and the
+   picture held over the editor. It is never taller than the room under the
+   bar, and scrolls when it has less. Its colours are Zotero's, light or dark;
+   the background is one of Zotero's opaque ones. */
+.znx-panel {
+  --znx-panel-back: var(--material-toolbar, #f6f6f6);
+  --znx-panel-well: var(--material-background, #fff);
+  --znx-panel-line: var(--fill-quarternary, rgba(0, 0, 0, .1));
+  /* The ring round whatever has the keyboard. */
+  --znx-panel-focus: color-mix(in srgb, var(--znx-accent) 55%, transparent);
+  position: absolute;
+  z-index: 10;
+  top: 6px;
+  inset-inline-end: 10px;
+  box-sizing: border-box;
+  width: 320px;
+  max-width: calc(100% - 20px);
+  max-height: calc(100% - 14px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--znx-divider);
+  border-radius: 10px;
+  background: var(--znx-panel-back);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .22), 0 1px 3px rgba(0, 0, 0, .12);
+  color: var(--fill-primary, #222);
+  font-size: 13px;
+  line-height: 1.3;
+  cursor: default;
+  user-select: none;
+  outline: none;
+}
+
+/* Zotero's own sheet gives every button of its windows a height of 25
+   pixels at most, a native look and margins: the panel's buttons take none
+   of that. */
+.znx-panel button {
+  appearance: none;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.znx-panel button:focus-visible,
+.znx-panel-box:focus-visible {
+  outline: 3px solid var(--znx-panel-focus);
+  outline-offset: 1px;
+}
+
+/* A part of the panel with its name above it: the colours, the typefaces,
+   the toolbar. */
+.znx-panel-section {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* The name of a setting. */
+.znx-panel-title {
+  font-weight: 500;
+}
+
+/* A setting on one line: its name at the left, its control at the right. */
+.znx-panel-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+
+/* A name stays on one line: the control beside it is narrow enough for the
+   longest of them, in French as in English. */
+.znx-panel-row .znx-panel-title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* The colours: seven tiles in a row, each "Aa" in the colours of its page. */
+.znx-tiles {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.znx-panel .znx-tile {
+  height: 32px;
+  border: 1px solid color-mix(in srgb, var(--fill-primary, #222) 22%, transparent);
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Zotero's own page: the colours of Zotero's theme, whatever it is. */
+.znx-panel .znx-tile[data-value=""] {
+  background-color: var(--material-background, #fff);
+  color: var(--fill-primary, #222);
+}
+
+/* The page in force is ringed: a gap of the panel's colour, then the accent. */
+.znx-panel .znx-tile[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--znx-panel-back), 0 0 0 4px var(--znx-accent);
+}
+
+.znx-panel .znx-tile:focus-visible {
+  outline-offset: 5px;
+}
+
+/* The typefaces: a well that scrolls, about five lines of it in view. */
+.znx-fonts {
+  box-sizing: border-box;
+  height: 138px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 3px;
+  border: 1px solid var(--znx-panel-line);
+  border-radius: 7px;
+  background: var(--znx-panel-well);
+  scrollbar-width: thin;
+}
+
+/* A typeface: its name in its own letters, after the place of the tick. */
+.znx-panel .znx-font {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 26px;
+  padding: 0 8px 0 26px;
+  border-radius: 5px;
+  font-size: 14px;
+  text-align: start;
+}
+
+.znx-font > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.znx-panel .znx-font:hover {
+  background-color: var(--fill-quinary, rgba(0, 0, 0, .05));
+}
+
+/* The typeface in force: ticked, in the panel's own letters so that the
+   tick is the same before every name. */
+.znx-panel .znx-font[aria-checked="true"] {
+  position: relative;
+  background-color: var(--fill-quinary, rgba(0, 0, 0, .05));
+}
+
+.znx-font[aria-checked="true"]::before {
+  content: "✓";
+  position: absolute;
+  inset-inline-start: 8px;
+  color: var(--znx-accent);
+  font: 600 13px system-ui, sans-serif;
+}
+
+.znx-panel .znx-font:focus-visible {
+  outline-offset: -3px;
+}
+
+/* The name of a kind of typeface, above those of that kind. */
+.znx-font-kind {
+  padding: 8px 8px 3px;
+  color: var(--fill-secondary, #777);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* A row of choices of which one holds, and the three buttons of the text
+   size: a trough, and in it one button for each. */
+.znx-segments,
+.znx-stepper {
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  width: 140px;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 7px;
+  background: var(--fill-quinary, rgba(0, 0, 0, .05));
+}
+
+.znx-panel .znx-segment,
+.znx-panel .znx-step,
+.znx-panel .znx-zoom-value {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  border-radius: 5px;
+  color: var(--fill-secondary, #777);
+}
+
+.znx-panel :is(.znx-segment, .znx-step, .znx-zoom-value):hover:not(:disabled, [aria-checked="true"]) {
+  background-color: var(--fill-quinary, rgba(0, 0, 0, .05));
+  color: var(--fill-primary, #222);
+}
+
+/* The choice in force stands out of the trough, as a key that is up. */
+.znx-panel .znx-segment[aria-checked="true"] {
+  background-color: var(--material-button, #fff);
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .2);
+  color: var(--fill-primary, #222);
+}
+
+/* A drawing takes the colour of its segment. */
+.znx-drawing {
+  display: block;
+  flex: none;
+}
+
+/* The three words of the toolbar: the whole width of the panel, each
+   segment as wide as its word asks. */
+.znx-segments.znx-words {
+  width: auto;
+}
+
+.znx-panel .znx-words .znx-segment {
+  flex: 1 1 auto;
+  padding: 0 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* The size of the text: − and + as keys, the size between them in figures
+   of equal width, so that nothing moves when it changes. */
+.znx-panel .znx-step {
+  flex: 0 0 36px;
+  background-color: var(--material-button, #fff);
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .2);
+  color: var(--fill-primary, #222);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.znx-panel .znx-step:disabled {
+  opacity: .4;
+}
+
+.znx-panel .znx-zoom-value {
+  color: var(--fill-primary, #222);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The tick for the tags and links under the note. */
+.znx-panel-check {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.znx-panel-box {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--znx-accent);
+}
+
+/* The foot of the panel: the way back to the defaults, under a line. */
+.znx-panel-foot {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+  border-top: 1px solid var(--znx-panel-line);
+}
+
+.znx-panel .znx-panel-reset {
+  height: 24px;
+  padding: 0 12px;
+  border-radius: 5px;
+  background-color: var(--material-button, #fff);
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .2);
+  font-size: 12px;
+}
+
+.znx-panel .znx-panel-reset:active:not(:disabled) {
+  background-color: var(--fill-quinary, rgba(0, 0, 0, .05));
+}
+
+.znx-panel .znx-panel-reset:disabled {
+  opacity: .45;
 }

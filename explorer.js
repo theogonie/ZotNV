@@ -6,9 +6,10 @@
  *
  * The controller reads the notes through NoteStore (store.js) and searches
  * them with NoteSearch (search.js). It leaves the marks in the open note to
- * NoteHighlighter (highlight.js), the look of its page to NotePage (page.js),
- * the conversions to NoteMarkdown (markdown.js), and takes its texts from
- * NoteExplorerStrings (strings.js). explorer.css draws it.
+ * NoteHighlighter (highlight.js), the look of its page to NotePage (page.js)
+ * and the panel that sets it to NotePanel (panel.js), the conversions to
+ * NoteMarkdown (markdown.js), and takes its texts from NoteExplorerStrings
+ * (strings.js). explorer.css draws it.
  *
  * Much of this file leans on parts of Zotero that are not a public interface:
  * Zotero_Tabs, the <note-editor> element and the frame inside it, a few ids of
@@ -564,9 +565,9 @@ var NoteExplorer = class NoteExplorer {
 
   // The preferences observed for as long as the explorer lives: those of
   // the settings pane, and those that another window may change, by its
-  // menu, a pin or a text size.
+  // menu, its panel, a pin or a text size.
   static LIVE_PREFS = ["children", "allLibraries", "fuzzy", "highlight", "pinTag", "shortcutKey", "dates",
-    "pageTheme", "pageFont", "pageWidth", "pageMargins", "pageLine", "pageParagraphs", "pageFooter",
+    "pageTheme", "pageFont", "pageWidth", "pageMargins", "pageLine", "pageParagraphs", "pageToolbar", "pageFooter",
     "pins", "listZoom", "noteZoom"];
 
   // The letter of the shortcut, and the shortcut as it is written for the
@@ -664,6 +665,8 @@ var NoteExplorer = class NoteExplorer {
     let active = !!this.tab && this.window.Zotero_Tabs.selectedID === this.tab.id;
     this.doc.documentElement.toggleAttribute("znx-active", active);
     if (active) this.scheduleRender();
+    // The panel of the page does not wait, open, behind another tab.
+    else this.panel?.close();
   }
 
   // Shows the explorer: goes to its tab, making it first if need be, or
@@ -741,6 +744,11 @@ var NoteExplorer = class NoteExplorer {
     this.total = 0;
     this.stamp = 0;
     this.editorToken = 0;
+    // The picture held over the editor while the note changes (see holdStill()).
+    this.still = null;
+    // The document in which the selection is watched for the editor's
+    // toolbar, and the listener put there (see followSelection()).
+    this.selectionWatch = null;
     this.lastFocus = "search";
     this.keepOpenPref = false;
     let tab = this.tab;
@@ -926,8 +934,11 @@ var NoteExplorer = class NoteExplorer {
     if (this.zoomTimer) this.saveZoom();
     this.marker?.destroy();
     this.marker = null;
+    this.panel?.close();
+    this.panel = null;
+    this.dropStill();
+    this.followSelection(null);
     this.clearPage();
-    this.pageResetItem = null;
     // Zotero removes the tab's content after this returns. The editor can only
     // hand over unsaved text, and shut down cleanly, while its frame is alive.
     try { this.editor?.destroy(); }
@@ -1103,11 +1114,11 @@ var NoteExplorer = class NoteExplorer {
     return [...new Set(this.query.tags.map(tag => names.get(tag)).filter(Boolean))];
   }
 
-  // Makes the content of the tab: the bar with the search field, the tags
-  // offered under it, the list, the splitter, Zotero's note editor and the
-  // pane that stands in for it when no note is shown; then the two menus and
-  // every listener. All of it goes with the tab's container when the tab
-  // closes, the listeners included.
+  // Makes the content of the tab: the bar with the search field and its two
+  // buttons, the tags offered under it, the list, the splitter, Zotero's note
+  // editor and the pane that stands in for it when no note is shown; then the
+  // two menus, the panel of the page and every listener. All of it goes with
+  // the tab's container when the tab closes, the listeners included.
   build() {
     let root = this.root = this.el("div", {
       id: "znx-root", "data-layout": this.layout, "data-previews": String(this.previews), "data-dates": String(this.dates), "data-note": "none"
@@ -1121,13 +1132,18 @@ var NoteExplorer = class NoteExplorer {
     this.clearButton = this.el("button", {
       class: "znx-icon znx-clear", type: "button", tabindex: "-1", title: this.t("clear"), "aria-label": this.t("clear")
     }, [this.icon("x-8")]);
+    // "Aa": opens and closes the panel that sets the page of the note.
+    this.pageButton = this.el("button", {
+      class: "znx-icon znx-page-button", type: "button", title: this.t("page"), "aria-label": this.t("page"),
+      "aria-haspopup": "dialog", "aria-expanded": "false"
+    }, ["Aa"]);
     this.optionsButton = this.el("button", {
       class: "znx-icon znx-options", type: "button", title: this.t("options"), "aria-label": this.t("options"),
       "aria-haspopup": "menu"
     }, [this.icon("options")]);
     let bar = this.el("div", { class: "znx-bar" }, [
       this.el("div", { class: "znx-search" }, [this.icon("magnifier"), this.input, this.hint, this.count, this.clearButton]),
-      this.optionsButton
+      this.pageButton, this.optionsButton
     ]);
 
     // The list holds one element as tall as all the rows together; the rows
@@ -1145,7 +1161,10 @@ var NoteExplorer = class NoteExplorer {
     ]);
     this.tagBar = this.el("div", { class: "znx-tags", role: "listbox", "aria-label": this.t("tagsLabel") });
     this.tagBar.hidden = true;
-    root.append(bar, this.tagBar, this.el("div", { class: "znx-body" }, [this.listPane, this.splitter, this.editorPane]));
+    // The list and the note; the panel of the page opens over them (see panel.js).
+    this.body = this.el("div", { class: "znx-body" }, [this.listPane, this.splitter, this.editorPane]);
+    root.append(bar, this.tagBar, this.body);
+    this.panel = new NotePanel(this);
 
     // The ⋯ menu is filled anew each time it opens. The menu of a note keeps
     // its entries, which are named and enabled for the selection as it opens.
@@ -1206,6 +1225,9 @@ var NoteExplorer = class NoteExplorer {
       this.clearQuery();
       this.focusSearch();
     });
+    // A click made with the keyboard, Space or Enter on the button, counts no
+    // press of the mouse: the panel then shows where the keyboard is at once.
+    this.pageButton.addEventListener("click", event => this.panel.toggle(event.detail === 0));
     this.optionsButton.addEventListener("click", () => this.optionsMenu.openPopup(this.optionsButton, "after_end", 0, 0, false, false));
     this.list.addEventListener("scroll", () => this.scheduleRender(), { passive: true });
     this.list.addEventListener("mousedown", event => this.onListMouseDown(event));
@@ -1631,6 +1653,8 @@ var NoteExplorer = class NoteExplorer {
     else {
       this.zoom.note = rounded;
       this.applyNoteZoom();
+      // The panel of the page shows the size of the note's text.
+      this.panel?.sync();
     }
     // A gesture is many steps: remember the size once it has settled.
     this.window.clearTimeout(this.zoomTimer);
@@ -1643,9 +1667,11 @@ var NoteExplorer = class NoteExplorer {
     this.setZoom("note", 100);
   }
 
-  // One step from the keyboard: both sizes together, each from where it is.
-  stepZoom(direction) {
-    for (let region of ["list", "note"]) {
+  // One step, larger (direction above 0) or smaller, each size from where it
+  // is: both together from the keyboard, the note's alone from the panel of
+  // the page. A step that passes through the normal size stops there.
+  stepZoom(direction, regions = ["list", "note"]) {
+    for (let region of regions) {
       let before = this.zoomExact[region], value = direction > 0 ? before * 1.1 : before / 1.1;
       if ((before - 100) * (value - 100) < 0) value = 100;
       this.setZoom(region, value);
@@ -1687,9 +1713,11 @@ var NoteExplorer = class NoteExplorer {
   // Called when a setting changes, when a note is shown and when the
   // editor's frame loads a document. The sheet is put there through the
   // frame's windowUtils, an interface of Firefox's that only privileged
-  // scripts such as this one can reach.
+  // scripts such as this one can reach. The panel of the page, if it is
+  // open, is brought up to date as well.
   applyPage() {
     if (this.dead || !this.tab) return;
+    this.panel?.sync();
     try {
       // The frame's document, not its window: the window stays the same one
       // when the frame loads its page or reloads, and the sheets do not.
@@ -1707,6 +1735,8 @@ var NoteExplorer = class NoteExplorer {
       // The tags, collections and related items under the note: a rule of the explorer's sheet hides them.
       if (this.setting.footer) this.root.removeAttribute("data-footer");
       else this.root.setAttribute("data-footer", "hidden");
+      // A toolbar that shows over a selection needs the selection watched.
+      this.followSelection(this.setting.toolbar === "selection" && page?.defaultView ? page : null);
       if (this.pageSheet && this.pageSheet.doc === page && this.pageSheet.uri === uri) return;
       this.clearPage();
       if (!page?.defaultView || !uri) return;
@@ -1733,6 +1763,52 @@ var NoteExplorer = class NoteExplorer {
     }
   }
 
+  // Watches whether text is selected in a document, that of the editor's
+  // frame, for a toolbar that only shows then (see NotePage.toolbarRules());
+  // with null, or another document, stops watching the one before and takes
+  // its mark away. The document stays the same from one note to the next,
+  // while Zotero makes its editor anew inside it: it is another only when the
+  // frame reloads, and applyPage() then calls here again.
+  followSelection(page) {
+    let watch = this.selectionWatch;
+    if ((watch?.doc ?? null) === (page ?? null)) return;
+    this.selectionWatch = null;
+    if (watch) {
+      try {
+        watch.doc.removeEventListener("selectionchange", watch.handler);
+        watch.doc.documentElement.removeAttribute("znx-selection");
+      }
+      catch {
+        // The frame reloaded or is gone, and the listener with its document.
+      }
+    }
+    if (!page) return;
+    let handler = () => this.markSelection();
+    page.addEventListener("selectionchange", handler);
+    this.selectionWatch = { doc: page, handler };
+    this.markSelection();
+  }
+
+  // Says, on the root of the editor's document, whether text of the note is
+  // selected: the attribute "znx-selection", which a rule of the page's sheet
+  // answers by showing the toolbar. The attribute is on Zotero's page, not in
+  // the note: nothing of it is ever saved. ".primary-editor" is the element
+  // Zotero's editor holds the text of the note in.
+  markSelection() {
+    let doc = this.selectionWatch?.doc;
+    if (!doc) return;
+    try {
+      let selection = doc.defaultView?.getSelection?.();
+      // Where the selection starts: a piece of text, or the element that holds it.
+      let anchor = selection?.anchorNode, element = anchor?.nodeType === 1 ? anchor : anchor?.parentElement;
+      let selected = !!selection && !selection.isCollapsed && !!element?.closest?.(".primary-editor");
+      doc.documentElement.toggleAttribute("znx-selection", selected);
+    }
+    catch (error) {
+      Zotero.logError(error);
+    }
+  }
+
   // Changes one setting of the page (see NotePage.ALL), if the value is one
   // it can take, and keeps it in its preference.
   setPage(name, value) {
@@ -1741,7 +1817,6 @@ var NoteExplorer = class NoteExplorer {
     this.setting = { ...this.setting, [name]: value };
     if (this.getPref(NotePage.pref(name)) !== value) this.setPref(NotePage.pref(name), value);
     this.applyPage();
-    this.updatePageReset();
   }
 
   // Every setting of the page back to its default.
@@ -1766,66 +1841,6 @@ var NoteExplorer = class NoteExplorer {
       }
     }
     return this.fontFamilies;
-  }
-
-  // The typefaces to choose from: Zotero's own, then those the computer has, kind by kind.
-  fontMenu() {
-    let menu = this.xul("menu", { label: this.t("page.font") }), popup = this.xul("menupopup");
-    let current = NotePage.fold(this.setting.font);
-    let choice = (name, label) => {
-      let item = this.xul("menuitem", {
-        type: "radio", name: "znx-page-font", label, "data-group": "page", "data-name": "font", "data-value": name, closemenu: "none"
-      });
-      // Each name in its own typeface.
-      if (name) item.style.fontFamily = NotePage.stack(name);
-      if (NotePage.fold(name) === current) item.setAttribute("checked", "true");
-      popup.append(item);
-    };
-    choice("", this.t("page.font.none"));
-    let { groups, other } = NotePage.offered(this.families(), this.setting.font);
-    // One typed in the settings, or no longer among the first of its kind.
-    if (other) choice(other, other);
-    for (let { kind, names } of groups) {
-      popup.append(this.xul("menuseparator"), this.xul("menuitem", { label: this.t("page.font." + kind), disabled: "true", "data-group": "pageFontKind" }));
-      for (let name of names) choice(name, name);
-    }
-    menu.append(popup);
-    return menu;
-  }
-
-  // "Reset the Page" is only offered when something departs from the defaults.
-  updatePageReset() {
-    if (!this.pageResetItem) return;
-    if (NotePage.changed(this.setting)) this.pageResetItem.removeAttribute("disabled");
-    else this.pageResetItem.setAttribute("disabled", "true");
-  }
-
-  // The settings of the page, each a sub-menu. A choice leaves the menu open,
-  // so that several can be tried with the note in sight.
-  pageMenu() {
-    let menu = this.xul("menu", { label: this.t("page") }), popup = this.xul("menupopup");
-    for (let name of NotePage.NAMES) {
-      let sub = this.xul("menu", { label: this.t("page." + name) }), choices = this.xul("menupopup");
-      for (let value of NotePage.CHOICES[name]) {
-        let item = this.xul("menuitem", {
-          type: "radio", name: "znx-page-" + name, label: this.t(`page.${name}.${value || "none"}`),
-          "data-group": "page", "data-name": name, "data-value": value, closemenu: "none"
-        });
-        if (this.setting[name] === value) item.setAttribute("checked", "true");
-        choices.append(item);
-        if (name === "theme" && !value) choices.append(this.xul("menuseparator"));
-      }
-      sub.append(choices);
-      popup.append(sub);
-      if (name === "theme") popup.append(this.fontMenu());
-    }
-    let footer = this.xul("menuitem", { type: "checkbox", label: this.t("page.footer"), "data-group": "pageFooter", closemenu: "none" });
-    if (this.setting.footer) footer.setAttribute("checked", "true");
-    this.pageResetItem = this.xul("menuitem", { label: this.t("page.reset"), "data-group": "pageReset" });
-    this.updatePageReset();
-    popup.append(this.xul("menuseparator"), footer, this.xul("menuseparator"), this.pageResetItem);
-    menu.append(popup);
-    return menu;
   }
 
   // The list takes the width, or the height, kept for the current layout.
@@ -2172,6 +2187,7 @@ var NoteExplorer = class NoteExplorer {
       // The editor keeps its last note behind the placeholder, hidden, and
       // must not keep the keyboard there.
       if (this.root && this.editorFocused()) this.focusSearch();
+      this.dropStill();
       this.root?.setAttribute("data-note", id == null ? "none" : "many");
       return;
     }
@@ -2181,6 +2197,12 @@ var NoteExplorer = class NoteExplorer {
       // until then a note has no text to give the editor.
       if (item) await Zotero.Items.loadDataTypes([item]);
       if (this.dead || !this.tab || token !== this.editorToken || !item) return;
+      // What is on the screen stays there until the new note is drawn.
+      let still = await this.holdStill();
+      if (this.dead || !this.tab || token !== this.editorToken) {
+        this.dropStill(still);
+        return;
+      }
       // mode, viewMode and item are properties of Zotero's <note-editor>;
       // setting item is what loads the note.
       this.editor.mode = item.isEditable() ? "edit" : "view";
@@ -2190,10 +2212,79 @@ var NoteExplorer = class NoteExplorer {
       this.applyPage();
       this.root.setAttribute("data-note", "shown");
       this.marker?.noteChanged();
+      this.releaseStill(still);
     }
     catch (error) {
       Zotero.logError(error);
     }
+  }
+
+  // Zotero takes its editor away and makes another for each note. Between the
+  // two nothing of the note is drawn: a frame or two for a short note, longer
+  // for a long one, and the reader sees the page blink. So the picture of the
+  // editor as it is drawn now is laid over it, and taken away once the next
+  // note is drawn underneath (see releaseStill()).
+  // Returns what dropStill() and releaseStill() take, or null when there is
+  // nothing to hold: no note on the screen, or a picture that cannot be taken.
+  async holdStill() {
+    this.dropStill();
+    try {
+      if (this.root.getAttribute("data-note") !== "shown") return null;
+      let frame = this.editor.querySelector("#editor-view");
+      // The element Zotero's editor draws the text of the note in.
+      let text = frame?.contentDocument?.querySelector(".primary-editor");
+      if (!text) return null;
+      let box = frame.getBoundingClientRect(), pane = this.editorPane.getBoundingClientRect();
+      // Whole pixels, so that the picture lies exactly on what it shows.
+      let left = Math.round(box.left), top = Math.round(box.top);
+      let width = Math.round(box.right) - left, height = Math.round(box.bottom) - top;
+      if (width < 1 || height < 1) return null;
+      let win = this.window, scale = win.devicePixelRatio || 1;
+      // drawSnapshot() is Firefox's own way of taking a picture of a part of
+      // a window; only privileged scripts such as this one can reach it.
+      let bitmap = await win.browsingContext.currentWindowGlobal.drawSnapshot(new win.DOMRect(left, top, width, height), scale, "transparent");
+      if (this.dead || !this.tab) return null;
+      let canvas = this.el("canvas", { class: "znx-still", "aria-hidden": "true" });
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      canvas.getContext("2d").drawImage(bitmap, 0, 0);
+      bitmap.close?.();
+      Object.assign(canvas.style, { left: left - Math.round(pane.left) + "px", top: top - Math.round(pane.top) + "px", width: width + "px", height: height + "px" });
+      this.editorPane.append(canvas);
+      this.still = { canvas, frame, text };
+      return this.still;
+    }
+    catch (error) {
+      // Without the picture the note changes as Zotero changes it.
+      Zotero.logError(error);
+      return null;
+    }
+  }
+
+  // Takes the held picture away once the next note is drawn under it: when
+  // the editor has made its text anew, and the window has been painted since.
+  // If Zotero kept the same editor, nothing went away and the picture goes
+  // at once; in any case it goes after a second.
+  releaseStill(still) {
+    if (!still || this.still !== still) return;
+    let win = this.window, started = win.performance.now(), painted = 0;
+    let step = () => {
+      if (this.still !== still) return;
+      let waited = win.performance.now() - started;
+      let text = still.frame.contentDocument?.querySelector(".primary-editor");
+      let fresh = text && text !== still.text;
+      if (fresh) painted++;
+      if ((fresh && painted > 2) || (text === still.text && waited > 150) || waited > 1000) this.dropStill(still);
+      else win.requestAnimationFrame(step);
+    };
+    win.requestAnimationFrame(step);
+  }
+
+  // Takes a held picture away: the one given, or whichever is there.
+  dropStill(still = this.still) {
+    if (!still) return;
+    still.canvas.remove();
+    if (this.still === still) this.still = null;
   }
 
   // Keys typed in the editor reach this window with a target inside the
@@ -2736,9 +2827,18 @@ var NoteExplorer = class NoteExplorer {
     }
   }
 
-  // Keys anywhere in the explorer, seen before any other handler: those
-  // typed ahead of the editor, then the shortcuts that hold everywhere.
+  // Keys anywhere in the explorer, seen before any other handler: Escape
+  // while the panel of the page is open, the keys typed ahead of the editor,
+  // then the shortcuts that hold everywhere.
   onRootKeyCapture(event) {
+    // Escape closes the panel, wherever the keyboard is, and does nothing
+    // else: the keyboard goes back to the button that opened it.
+    if (event.key === "Escape" && this.panel?.open) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.panel.close(true);
+      return;
+    }
     if (this.held && !event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey
       && (event.key.length === 1 || event.key === "Backspace" || event.key === "Enter")) {
       // Typed ahead of the editor: kept for the note. Shortcuts and the keys
@@ -2842,7 +2942,8 @@ var NoteExplorer = class NoteExplorer {
   }
 
   // Fills the ⋯ menu for the state of the moment: order, layout, what the
-  // list covers, the page, export, text size, tab or window.
+  // list covers, the way to the panel of the page, export, text size, tab or
+  // window.
   fillOptionsMenu() {
     let menu = this.optionsMenu;
     menu.replaceChildren();
@@ -2895,7 +2996,7 @@ var NoteExplorer = class NoteExplorer {
       sub.append(popup);
       menu.append(this.xul("menuseparator"), sub);
     }
-    menu.append(this.xul("menuseparator"), this.pageMenu(), this.xul("menuseparator"));
+    menu.append(this.xul("menuseparator"), this.xul("menuitem", { label: this.t("pageOpen"), "data-group": "pagePanel" }), this.xul("menuseparator"));
     let exportAll = this.xul("menuitem", { label: this.t("exportListed"), "data-group": "export" });
     if (!this.results.length) exportAll.setAttribute("disabled", "true");
     menu.append(exportAll);
@@ -2922,9 +3023,7 @@ var NoteExplorer = class NoteExplorer {
     else if (group === "dates") this.setDates(!this.dates);
     else if (group === "window") (this.detached ? this.toTab() : this.toWindow());
     else if (group === "zoom") this.resetZoom();
-    else if (group === "page") this.setPage(item.getAttribute("data-name"), value || "");
-    else if (group === "pageFooter") this.setPage("footer", !this.setting.footer);
-    else if (group === "pageReset") this.resetPage();
+    else if (group === "pagePanel") this.panel?.show();
     else if (group === "children") this.setChildren(!this.children);
     else if (group === "collection") this.setCollection(value);
     else if (group === "export") this.exportMarkdown(this.results.map(entry => entry.id));

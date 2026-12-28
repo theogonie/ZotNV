@@ -381,8 +381,11 @@ class FakeNode {
     }
     return !event.defaultPrevented;
   }
-  focus() {
+  // focusRing: what the last focus() asked about the ring round the element
+  // (its focusVisible option), undefined when it left that to Firefox.
+  focus(options) {
     this.ownerDocument.activeElement = this;
+    this.ownerDocument.focusRing = options?.focusVisible;
     this.dispatchEvent({ type: "focusin" });
   }
   select() { this.selectedAll = true; }
@@ -439,10 +442,18 @@ class FakeEditor extends FakeNode {
       return text;
     };
     content.contains = node => frame.nodes.includes(node);
+    // Whether text of the note is selected; a test says so with frame.select(true),
+    // which also sends the event that tells of a selection that changed.
+    frame.selected = false;
+    frame.select = on => {
+      frame.selected = !!on;
+      frame.listeners.get("selectionchange")?.();
+    };
     frame.contentDocument = {
       activeElement: content, querySelector: selector => (selector === ".ProseMirror" ? content : null),
       execCommand: (command, ui, value) => frame.inserted.push([command, value]),
-      documentElement: {},
+      // The root of the editor's page, on which the explorer leaves a mark.
+      documentElement: new FakeNode(document, "html"),
       addEventListener: (type, handler) => frame.listeners.set(type, handler),
       removeEventListener: type => frame.listeners.delete(type),
       createTreeWalker: () => {
@@ -464,7 +475,10 @@ class FakeEditor extends FakeNode {
       // What the editor holds that is not saved yet, when a test says so.
       getDataSync: () => (frame.unsaved == null ? null : { html: frame.unsaved }),
       getSelection: () => ({
-        collapse: (node, offset) => frame.caret.push([node === last ? "last block" : "?", offset])
+        collapse: (node, offset) => frame.caret.push([node === last ? "last block" : "?", offset]),
+        // A selection, when there is one, starts in a text node of the note.
+        isCollapsed: !frame.selected,
+        anchorNode: frame.selected ? { nodeType: 3, parentElement: { closest: selector => (selector === ".primary-editor" ? content : null) } } : null
       }),
       Highlight: class { constructor(...ranges) { this.texts = ranges.map(textOf); } },
       CSS: { highlights: { set: (name, highlight) => frame.marks.set(name, highlight.texts), delete: name => frame.marks.delete(name) } },
@@ -645,7 +659,7 @@ function createFiles(Zotero) {
   };
 }
 
-function loadPlugin(Zotero, files = ["strings.js", "search.js", "markdown.js", "store.js", "highlight.js", "page.js", "explorer.js"]) {
+function loadPlugin(Zotero, files = ["strings.js", "search.js", "markdown.js", "store.js", "highlight.js", "page.js", "panel.js", "explorer.js"]) {
   let scope = vm.createContext({ Zotero, Services: createServices(Zotero), console, ...createFiles(Zotero) });
   for (let file of files) vm.runInContext(fs.readFileSync(path.join(ROOT, file), "utf8"), scope, { filename: file });
   return scope;

@@ -1,4 +1,5 @@
-/* The page the open note is set on: colours, line length, margins, spacing. */
+/* The page the open note is set on (page.js): colours, typeface, line length, margins, spacing, the editor's toolbar,
+   and how the settings chosen in the panel reach the editor's frame. The panel itself is in panel.test.cjs. */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -26,20 +27,26 @@ async function opened({ prefs = {}, notes = ["<h1>Carnet</h1><p>Un texte.</p>", 
   // The page's sheets among those of the frame, as style sheets.
   let sheets = (from = frame) => from.sheets.map(uri => decodeURIComponent(uri.replace("data:text/css;charset=utf-8,", "")))
     .filter(css => css.includes(CORE) || css.includes(".primary-editor"));
-  let choose = (name, value) => {
-    explorer.optionsButton.dispatchEvent({ type: "click" });
-    let item = explorer.optionsMenu.querySelectorAll("menuitem")
-      .find(one => one.getAttribute("data-name") === name && one.getAttribute("data-value") === value);
-    item.dispatchEvent({ type: "command" });
-    return item;
+  // The panel of the page, opened by its button if it is not open yet.
+  let panel = () => {
+    if (!explorer.panel.open) explorer.pageButton.dispatchEvent({ type: "click" });
+    return explorer.panel.node;
   };
-  return { Zotero, window, explorer, frame, sheets, choose };
+  // The choices of a setting in the panel; a click on one of them; and the values marked as in force.
+  let radios = name => panel().querySelector(`[data-setting="${name}"]`).querySelectorAll('[role="radio"]');
+  let choose = (name, value) => {
+    let radio = radios(name).find(one => one.getAttribute("data-value") === value);
+    radio.dispatchEvent({ type: "click" });
+    return radio;
+  };
+  let chosen = name => radios(name).filter(one => one.getAttribute("aria-checked") === "true").map(one => one.getAttribute("data-value"));
+  return { Zotero, window, explorer, frame, sheets, panel, radios, choose, chosen };
 }
 
 test("left alone, the page is Zotero's own but for the length of its lines", () => {
-  let own = { theme: "", font: "", width: "medium", margins: "medium", line: "normal", paragraphs: "normal", footer: true };
+  let own = { theme: "", font: "", width: "medium", margins: "medium", line: "normal", paragraphs: "normal", toolbar: "shown", footer: true };
   assert.deepEqual(plain(NotePage.settings()), own);
-  assert.deepEqual(plain(NotePage.settings({ theme: "pink", font: 12, width: 70, margins: null, line: "loose", paragraphs: "apart", footer: "no" })),
+  assert.deepEqual(plain(NotePage.settings({ theme: "pink", font: 12, width: 70, margins: null, line: "loose", paragraphs: "apart", toolbar: "sometimes", footer: "no" })),
     { ...own, line: "loose", paragraphs: "apart" });
   assert.equal(NotePage.changed(NotePage.settings()), false);
   assert.equal(NotePage.changed(NotePage.settings({ line: "tight" })), true);
@@ -141,6 +148,55 @@ test("line length, margins, line spacing and paragraphs each have their rule", (
   assert.ok(all.includes(`--editor-max-inner-width:${NotePage.WIDTH.narrow}ch!important;--editor-padding-inline:56px!important`));
 });
 
+test("the editor's toolbar is shown as Zotero has it, hidden, or laid over the note while text is selected", () => {
+  let only = settings => NotePage.css({ width: "full", ...settings });
+  let EDITOR = "#editor-container .editor", BAR = EDITOR + " .toolbar";
+  assert.deepEqual(plain(NotePage.CHOICES.toolbar), ["shown", "selection", "hidden"]);
+  assert.equal(NotePage.DEFAULTS.toolbar, "shown");
+  // What may be stored, and what is made of anything else.
+  for (let value of NotePage.CHOICES.toolbar) assert.equal(NotePage.valid("toolbar", value), value);
+  for (let bad of ["", "always", "Hidden", true, null, 0, undefined]) {
+    assert.equal(NotePage.valid("toolbar", bad), undefined, String(bad));
+    assert.equal(NotePage.settings({ toolbar: bad }).toolbar, "shown", String(bad));
+  }
+  assert.equal(NotePage.pref("toolbar"), "pageToolbar");
+  assert.equal(NotePage.named("pageToolbar"), "toolbar");
+  assert.equal(NotePage.changed(NotePage.settings({ toolbar: "hidden" })), true, "a toolbar put away is something to reset");
+  assert.equal(NotePage.changed(NotePage.settings({ toolbar: "selection" })), true);
+
+  // Shown: nothing is added, the toolbar is Zotero's.
+  assert.equal(only({ toolbar: "shown" }), "");
+  assert.equal(NotePage.css({ toolbar: "shown" }), NotePage.css(NotePage.DEFAULTS));
+  // Hidden: not drawn at all, and nothing else.
+  assert.equal(only({ toolbar: "hidden" }), `${BAR}{display:none!important}`);
+
+  // Over a selection: six rules.
+  let rules = only({ toolbar: "selection" }).split("\n");
+  assert.equal(rules.length, 6);
+  // It gives back the height Zotero gives it, lies over the text and under the editor's popups, lets nothing show
+  // through, and neither shows nor takes a click.
+  assert.equal(NotePage.TOOLBAR.height, 41);
+  assert.equal(rules[0], `${BAR}{position:relative!important;z-index:50!important;margin-bottom:-41px!important;`
+    + "background-color:Canvas!important;background-image:linear-gradient(var(--material-toolbar),var(--material-toolbar))!important;"
+    + "opacity:0;pointer-events:none;transition:opacity .15s ease}");
+  // It shows while text is selected, while the pointer or the keyboard is in it, and while a drop-down is open.
+  assert.equal(rules[1], `:root[znx-selection] ${BAR},${BAR}:hover,${BAR}:focus-within{opacity:1;pointer-events:auto}`);
+  assert.equal(rules[2], `${BAR}:has(.popup){opacity:1;pointer-events:auto}`);
+  // The search inside the note and a notice stay above it.
+  assert.equal(rules[3], `${EDITOR} .findbar,${EDITOR} .noticebar{order:-1}`);
+  // The first line of the note starts under where the toolbar shows, whatever the margins.
+  assert.equal(rules[4], `${EDITOR} .editor-core .primary-editor{padding-top:max(var(--editor-padding-block),49px)!important}`);
+  assert.equal(rules[5], `@media (prefers-reduced-motion:reduce){${BAR}{transition:none}}`);
+  // With the other settings, its rules come last and change none of theirs.
+  let rest = NotePage.css({ theme: "night", margins: "larger", line: "loose" });
+  for (let value of ["selection", "hidden"]) {
+    let both = NotePage.css({ theme: "night", margins: "larger", line: "loose", toolbar: value });
+    assert.equal(both, rest + "\n" + only({ toolbar: value }), value);
+  }
+  // Nothing of it reaches the text of the note.
+  assert.equal(/\.ProseMirror|\.primary-editor [a-z]/.test(only({ toolbar: "selection" })), false);
+});
+
 test("every setting has its preference, its default and its name in both languages", () => {
   let defaults = fs.readFileSync(path.join(ROOT, "prefs.js"), "utf8");
   for (let name of NotePage.ALL) {
@@ -159,18 +215,17 @@ test("every setting has its preference, its default and its name in both languag
   }
 });
 
-test("the page's sheet goes in the editor's frame and follows what the menu chooses", async () => {
-  let { Zotero, explorer, frame, sheets, choose } = await opened();
+test("the page's sheet goes in the editor's frame and follows what the panel chooses", async () => {
+  let { Zotero, explorer, sheets, panel, choose, chosen } = await opened();
   assert.deepEqual(sheets(), [NotePage.css(NotePage.DEFAULTS)], "from the start, before a note is shown");
   assert.equal(explorer.root.hasAttribute("data-page"), false);
-  explorer.optionsButton.dispatchEvent({ type: "click" });
-  let reset = explorer.optionsMenu.querySelectorAll("menuitem").find(item => item.getAttribute("data-group") === "pageReset");
-  assert.equal(reset.getAttribute("disabled"), "true", "nothing to reset yet");
-  let menus = explorer.optionsMenu.querySelectorAll("menu").map(menu => menu.getAttribute("label"));
-  assert.deepEqual(menus, ["Page de la note", "Couleurs", "Police", "Longueur des lignes", "Marges", "Interligne", "Paragraphes"]);
+  let reset = () => panel().querySelector(".znx-panel-reset");
+  assert.equal(reset().disabled, true, "nothing to reset yet");
+  assert.deepEqual(panel().querySelectorAll(".znx-panel-title").map(title => title.textContent),
+    ["Couleurs", "Police", "Taille du texte", "Longueur des lignes", "Marges", "Interligne", "Paragraphes", "Barre de mise en forme"]);
 
-  let night = choose("theme", "night");
-  assert.equal(night.getAttribute("closemenu"), "none", "the menu stays open, to try another");
+  choose("theme", "night");
+  assert.equal(explorer.panel.open, true, "the panel stays open, to try another");
   assert.deepEqual(sheets(), [NotePage.css({ theme: "night" })], "one sheet at a time");
   assert.equal(Zotero.Prefs.get("noteExplorer.pageTheme"), "night");
   assert.equal(explorer.root.getAttribute("data-page"), "dark");
@@ -185,14 +240,14 @@ test("the page's sheet goes in the editor's frame and follows what the menu choo
   let all = { theme: "cream", width: "narrow", margins: "large", line: "loose", paragraphs: "apart" };
   assert.deepEqual(sheets(), [NotePage.css(all)]);
   for (let [name, value] of Object.entries(all)) assert.equal(Zotero.Prefs.get("noteExplorer." + NotePage.pref(name)), value, name);
-  // The menu, opened again, shows what is in force.
-  explorer.optionsButton.dispatchEvent({ type: "click" });
-  let checked = explorer.optionsMenu.querySelectorAll("menuitem")
-    .filter(item => item.getAttribute("data-group") === "page" && item.hasAttribute("checked")).map(item => item.getAttribute("label"));
-  assert.deepEqual(checked, ["Crème", "Celle de Zotero", "Courtes", "Grandes", "Aéré", "Espacés"]);
-  reset = explorer.optionsMenu.querySelectorAll("menuitem").find(item => item.getAttribute("data-group") === "pageReset");
-  assert.equal(reset.hasAttribute("disabled"), false);
-  reset.dispatchEvent({ type: "command" });
+  // The panel shows what is in force, at once and when it is opened again.
+  let marks = () => ["theme", "font", "width", "margins", "line", "paragraphs", "toolbar"].map(name => chosen(name));
+  assert.deepEqual(marks(), [["cream"], [""], ["narrow"], ["large"], ["loose"], ["apart"], ["shown"]]);
+  explorer.pageButton.dispatchEvent({ type: "click" });
+  assert.equal(explorer.panel.open, false);
+  assert.deepEqual(marks(), [["cream"], [""], ["narrow"], ["large"], ["loose"], ["apart"], ["shown"]]);
+  assert.equal(reset().disabled, false);
+  reset().dispatchEvent({ type: "click" });
   assert.deepEqual(sheets(), [NotePage.css(NotePage.DEFAULTS)]);
   assert.equal(explorer.root.hasAttribute("data-page"), false);
   assert.equal("--znx-page-background" in explorer.root.style, false);
@@ -292,72 +347,79 @@ test("only the typefaces the computer has are offered, the best of each kind fir
   assert.deepEqual(plain(NotePage.offered(null, "")), { groups: [], other: "" });
 });
 
-test("the menu offers the computer's typefaces and hides the tags and links under the note", async () => {
-  let { Zotero, window, explorer, sheets, choose } = await opened();
+test("the panel offers the computer's typefaces and hides the tags and links under the note", async () => {
+  let { Zotero, window, explorer, sheets, panel, radios, choose, chosen } = await opened();
   window.fonts = ["Georgia", "Zapfino", "Arial", "Menlo"];
-  explorer.optionsButton.dispatchEvent({ type: "click" });
-  let fonts = () => explorer.optionsMenu.querySelectorAll("menuitem")
-    .filter(item => item.getAttribute("data-name") === "font" || item.getAttribute("data-group") === "pageFontKind");
-  assert.deepEqual(fonts().map(item => item.getAttribute("label")),
+  // The list, as it reads from top to bottom: the choices, and the captions of the kinds between them.
+  let list = () => panel().querySelector(".znx-fonts");
+  let lines = () => {
+    let read = node => node.elements.flatMap(child => (child.getAttribute("role") === "radio" || child.classList.contains("znx-font-kind") ? [child] : read(child)));
+    return read(list());
+  };
+  assert.deepEqual(lines().map(line => line.textContent),
     ["Celle de Zotero", "Avec empattements", "Georgia", "Sans empattements", "Arial", "À chasse fixe", "Menlo"]);
-  assert.deepEqual(fonts().filter(item => item.hasAttribute("checked")).map(item => item.getAttribute("label")), ["Celle de Zotero"]);
-  assert.deepEqual(fonts().filter(item => item.getAttribute("disabled") === "true").map(item => item.getAttribute("label")),
+  assert.deepEqual(chosen("font"), [""]);
+  assert.deepEqual(lines().filter(line => line.getAttribute("role") !== "radio").map(line => line.textContent),
     ["Avec empattements", "Sans empattements", "À chasse fixe"], "the kinds are captions, not choices");
-  assert.equal(fonts()[2].style.fontFamily, '"Georgia",serif', "each name in its own typeface");
+  assert.deepEqual(list().querySelectorAll('[role="group"]').map(group => group.getAttribute("aria-label")),
+    ["Avec empattements", "Sans empattements", "À chasse fixe"], "and each names the typefaces under it");
+  assert.equal(radios("font")[1].style.fontFamily, '"Georgia",serif', "each name in its own typeface");
+  assert.equal(radios("font")[0].style.fontFamily, undefined, "Zotero's own in the typeface of the panel");
 
-  let georgia = choose("font", "Georgia");
-  assert.equal(georgia.getAttribute("closemenu"), "none");
+  choose("font", "Georgia");
+  assert.equal(explorer.panel.open, true);
   assert.deepEqual(sheets(), [NotePage.css({ font: "Georgia" })]);
   assert.equal(Zotero.Prefs.get("noteExplorer.pageFont"), "Georgia");
-  explorer.optionsButton.dispatchEvent({ type: "click" });
-  assert.deepEqual(fonts().filter(item => item.hasAttribute("checked")).map(item => item.getAttribute("label")), ["Georgia"]);
-  // One typed in the settings: used, and shown in the menu although the page does not know it.
+  assert.deepEqual(chosen("font"), ["Georgia"]);
+  // One typed in the settings: used, and shown in the panel although the page does not know it.
   Zotero.Prefs.set("noteExplorer.pageFont", "Zapfino");
   await sleep(20);
   assert.deepEqual(sheets(), [NotePage.css({ font: "Zapfino" })]);
-  explorer.optionsButton.dispatchEvent({ type: "click" });
-  assert.deepEqual(fonts().slice(0, 2).map(item => item.getAttribute("label")), ["Celle de Zotero", "Zapfino"]);
-  assert.deepEqual(fonts().filter(item => item.hasAttribute("checked")).map(item => item.getAttribute("label")), ["Zapfino"]);
+  assert.deepEqual(lines().slice(0, 2).map(line => line.textContent), ["Celle de Zotero", "Zapfino"], "the list is made again while the panel is open");
+  assert.deepEqual(chosen("font"), ["Zapfino"]);
   // A name that cannot be trusted is not used.
   Zotero.Prefs.set("noteExplorer.pageFont", 'x";}*{display:none');
   await sleep(20);
   assert.deepEqual(sheets(), [NotePage.css(NotePage.DEFAULTS)]);
+  assert.deepEqual(chosen("font"), [""]);
 
   // The tags and links under the note.
-  let footer = () => explorer.optionsMenu.querySelectorAll("menuitem").find(item => item.getAttribute("data-group") === "pageFooter");
-  explorer.optionsButton.dispatchEvent({ type: "click" });
-  assert.equal(footer().getAttribute("label"), "Marqueurs et liens sous la note");
-  assert.equal(footer().getAttribute("checked"), "true");
-  assert.equal(footer().getAttribute("closemenu"), "none");
+  let footer = () => panel().querySelector(".znx-panel-box");
+  let tick = on => {
+    footer().checked = on;
+    footer().dispatchEvent({ type: "change" });
+  };
+  assert.equal(footer().parentNode.textContent, "Marqueurs et liens sous la note");
+  assert.deepEqual([footer().getAttribute("type"), footer().checked], ["checkbox", true]);
   assert.equal(explorer.root.hasAttribute("data-footer"), false);
-  footer().dispatchEvent({ type: "command" });
+  tick(false);
+  assert.equal(explorer.panel.open, true);
   assert.equal(explorer.root.getAttribute("data-footer"), "hidden");
   assert.equal(Zotero.Prefs.get("noteExplorer.pageFooter"), false);
   assert.deepEqual(sheets(), [NotePage.css(NotePage.DEFAULTS)], "nothing changes in the editor's frame");
-  explorer.optionsButton.dispatchEvent({ type: "click" });
-  assert.equal(footer().hasAttribute("checked"), false);
-  let reset = explorer.optionsMenu.querySelectorAll("menuitem").find(item => item.getAttribute("data-group") === "pageReset");
-  assert.equal(reset.hasAttribute("disabled"), false, "something to reset");
-  // Changed elsewhere, it follows; the reset brings both back.
+  assert.equal(footer().checked, false);
+  let reset = () => panel().querySelector(".znx-panel-reset");
+  assert.equal(reset().disabled, false, "something to reset");
+  // Changed elsewhere, it follows, and so does its tick; the reset brings both back.
   Zotero.Prefs.set("noteExplorer.pageFooter", true);
   await sleep(20);
   assert.equal(explorer.root.hasAttribute("data-footer"), false);
+  assert.equal(footer().checked, true);
   choose("font", "Menlo");
-  explorer.optionsButton.dispatchEvent({ type: "click" });
-  footer().dispatchEvent({ type: "command" });
-  explorer.optionsButton.dispatchEvent({ type: "click" });
-  explorer.optionsMenu.querySelectorAll("menuitem").find(item => item.getAttribute("data-group") === "pageReset").dispatchEvent({ type: "command" });
+  tick(false);
+  reset().dispatchEvent({ type: "click" });
   assert.equal(explorer.root.hasAttribute("data-footer"), false);
   assert.deepEqual(sheets(), [NotePage.css(NotePage.DEFAULTS)]);
   assert.equal(Zotero.Prefs.get("noteExplorer.pageFont"), "");
   assert.equal(Zotero.Prefs.get("noteExplorer.pageFooter"), true);
-  // A computer that will not list its typefaces: reported once, and the menu still opens.
+  assert.deepEqual([chosen("font"), footer().checked, reset().disabled], [[""], true, true]);
+  // A computer that will not list its typefaces: reported once, and the panel still opens.
   let before = Zotero.errors.length;
   assert.equal(before, 0);
+  explorer.pageButton.dispatchEvent({ type: "click" });
   explorer.fontFamilies = null;
   window.Components = null;
-  explorer.optionsButton.dispatchEvent({ type: "click" });
-  assert.deepEqual(fonts().map(item => item.getAttribute("label")), ["Celle de Zotero"]);
+  assert.deepEqual(lines().map(line => line.textContent), ["Celle de Zotero"]);
   assert.equal(Zotero.errors.length, before + 1);
 });
 

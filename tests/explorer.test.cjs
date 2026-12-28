@@ -421,16 +421,12 @@ test("the options menu sorts, changes the layout and switches library", async ()
     "Trier par date de modification", "Trier par date de création", "Trier par titre",
     "Liste à gauche", "Liste en haut", "Afficher les extraits", "Afficher les dates", "Inclure les notes rattachées aux documents",
     "Ma bibliothèque", "Groupe", "Toutes les bibliothèques",
-    "Celles de Zotero", "Papier", "Crème", "Pêche", "Gris", "Nuit", "Nuit chaude",
-    "Celle de Zotero",
-    "Courtes", "Moyennes", "Longues", "Toute la largeur",
-    "Petites", "Moyennes", "Grandes", "Très grandes",
-    "Serré", "Normal", "Aéré", "Très aéré",
-    "Rapprochés", "Normaux", "Espacés", "Marqueurs et liens sous la note", "Rétablir la page",
+    // The page of the note is set in a panel of its own (panel.test.cjs): the menu only leads there.
+    "Page de la note…",
     "Exporter les notes listées en Markdown…", "Rétablir la taille du texte", "Sortir dans une fenêtre"
   ]);
   assert.deepEqual(items.filter(item => item.hasAttribute("checked")).map(item => item.getAttribute("data-value") || item.getAttribute("data-group")),
-    ["modified", "side", "previews", "dates", "1", "page", "page", "medium", "medium", "normal", "normal", "pageFooter"]);
+    ["modified", "side", "previews", "dates", "1"]);
   assert.equal(items.at(-2).getAttribute("disabled"), "true", "nothing to reset at the normal size");
 
   explorer.input.dispatchEvent(key("ArrowDown"));
@@ -973,7 +969,7 @@ function bootstrap({ chromeFails = false } = {}) {
     loadSubScript(url, target) {
       let context = vm.createContext({ Zotero, Services, console, ...files });
       vm.runInContext(fs.readFileSync(path.join(ROOT, url.replace("root/", "")), "utf8"), context);
-      for (let name of ["NoteExplorerStrings", "NoteSearch", "NoteMarkdown", "NoteStore", "NoteHighlighter", "NotePage", "NoteExplorer"]) {
+      for (let name of ["NoteExplorerStrings", "NoteSearch", "NoteMarkdown", "NoteStore", "NoteHighlighter", "NotePage", "NotePanel", "NoteExplorer"]) {
         if (context[name]) target[name] = context[name];
       }
       // The scripts refer to one another through the shared scope.

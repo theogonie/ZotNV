@@ -13,12 +13,15 @@ pref("extensions.zotero.noteExplorer.dates", true);
 pref("extensions.zotero.noteExplorer.listZoom", 100);
 pref("extensions.zotero.noteExplorer.noteZoom", 100);
 // The page the open note is set on. An empty theme or font is Zotero's own.
+// The toolbar is the formatting toolbar of Zotero's editor: "shown",
+// "selection" (only while text is selected) or "hidden".
 pref("extensions.zotero.noteExplorer.pageTheme", "");
 pref("extensions.zotero.noteExplorer.pageFont", "");
 pref("extensions.zotero.noteExplorer.pageWidth", "medium");
 pref("extensions.zotero.noteExplorer.pageMargins", "medium");
 pref("extensions.zotero.noteExplorer.pageLine", "normal");
 pref("extensions.zotero.noteExplorer.pageParagraphs", "normal");
+pref("extensions.zotero.noteExplorer.pageToolbar", "shown");
 pref("extensions.zotero.noteExplorer.pageFooter", true);
 // The size of the list in pixels: its width beside the note, its height above it.
 pref("extensions.zotero.noteExplorer.listWidth", 320);

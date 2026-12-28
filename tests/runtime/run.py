@@ -216,6 +216,8 @@ def main():
     parser.add_argument("--locale", help="language Zotero runs in, such as fr or en-US (default: the system's)")
     parser.add_argument("--keep", action="store_true", help="keep the temporary profile after the run")
     parser.add_argument("--timeout", type=int, default=120, help="seconds allowed to each check (default: %(default)s)")
+    parser.add_argument("--script", metavar="FILE", action="append", default=[],
+                        help="after the install, evaluate this file with the helpers of lib.js and print what it returns, instead of the other checks")
     options = parser.parse_args()
 
     with open(os.path.join(REPO, "manifest.json"), encoding="utf-8") as handle:
@@ -271,6 +273,9 @@ def main():
             # The first check installs the plugin: it always runs.
             if options.only and not name.startswith("01") and not any(name.startswith(prefix) for prefix in options.only):
                 continue
+            # A script of one's own takes the place of every check but the install.
+            if options.script and not name.startswith("01"):
+                continue
             with open(path, encoding="utf-8") as handle:
                 result = evaluate(port, root, constants, library + "\n" + handle.read(), options.timeout)
             print("\n" + name)
@@ -281,6 +286,16 @@ def main():
             for label, passed, detail in result["value"]:
                 failed += not passed
                 print("  %s  %s%s" % ("ok  " if passed else "FAIL", label, "" if passed else "\n        " + detail))
+        # Scripts given on the command line: what each returns is printed as it is.
+        for path in options.script:
+            with open(path, encoding="utf-8") as handle:
+                result = evaluate(port, root, constants, library + "\n" + handle.read(), options.timeout)
+            print("\n" + path)
+            if not result.get("ok"):
+                failed += 1
+                print("  FAILED TO RUN  %s\n%s" % (result.get("error"), result.get("stack", "")))
+            else:
+                print(json.dumps(result.get("value"), ensure_ascii=False, indent=1))
         print("\n%s" % ("All checks passed." if not failed else "%d check(s) failed." % failed))
         if failed:
             # What Zotero itself logged, to tell a failing check from a plugin that did not start.

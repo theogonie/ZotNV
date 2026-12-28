@@ -51,20 +51,30 @@ check("which makes lines of 60 to 75 characters: typographers hold 45 to 75 comf
 same("colours, margins and line spacing are still Zotero's", [style(page(".editor-core"), "background-color"), px(page(".primary-editor"), "padding-left"),
   px(page(".primary-editor > p"), "line-height") / px(page(".primary-editor > p"), "font-size")], ["rgb(255, 255, 255)", 30, 1.5]);
 
-// The menu: one sub-menu a setting, and a choice that leaves it open.
+// The panel of the page: one entry of the options menu opens it; a name for each setting, and a choice that leaves it open.
 x.fillOptionsMenu();
-let labels = [...x.optionsMenu.querySelectorAll("menu")].map(menu => menu.getAttribute("label"));
-same("the options menu has a sub-menu for the page, and one in it for each setting", labels.slice(-7), french
-  ? ["Page de la note", "Couleurs", "Police", "Longueur des lignes", "Marges", "Interligne", "Paragraphes"]
-  : ["Note Page", "Colours", "Typeface", "Line Length", "Margins", "Line Spacing", "Paragraphs"]);
-let item = (name, value) => x.optionsMenu.querySelector(`menuitem[data-group="page"][data-name="${name}"][data-value="${value}"]`);
-same("the six colour pairs are offered after Zotero's own", [...x.optionsMenu.querySelectorAll('menuitem[data-name="theme"]')].map(one => one.getAttribute("label")), french
+let entry = x.optionsMenu.querySelector('menuitem[data-group="pagePanel"]');
+same("the options menu has one entry for the page, and no sub-menu for it any more",
+  [entry?.getAttribute("label"), x.optionsMenu.querySelectorAll('[data-group="page"], [data-group="pageFooter"], [data-group="pageReset"]').length,
+    [...x.optionsMenu.querySelectorAll("menu")].some(menu => /^(Page de la note|Note Page)/.test(menu.getAttribute("label")))],
+  [french ? "Page de la note…" : "Note Page…", 0, false]);
+entry.doCommand();
+await until(() => x.panel.open, 3000);
+let panel = x.panel.node;
+same("it opens a panel named after the page, with a name in it for each setting",
+  [panel?.getAttribute("role"), panel?.getAttribute("aria-label"), ...[...(panel?.querySelectorAll(".znx-panel-title") ?? [])].map(title => title.textContent)], french
+    ? ["dialog", "Page de la note", "Couleurs", "Police", "Taille du texte", "Longueur des lignes", "Marges", "Interligne", "Paragraphes", "Barre de mise en forme"]
+    : ["dialog", "Note Page", "Colours", "Typeface", "Text Size", "Line Length", "Margins", "Line Spacing", "Paragraphs", "Formatting Toolbar"]);
+// The control of one choice of a setting, in the panel.
+let choice = (name, value) => x.panel.node.querySelector(`[data-setting="${name}"] [role="radio"][data-value="${value}"]`);
+let marked = name => [...x.panel.node.querySelectorAll(`[data-setting="${name}"] [aria-checked="true"]`)].map(one => one.getAttribute("data-value"));
+same("the six colour pairs are offered after Zotero's own", [...panel.querySelectorAll('[data-setting="theme"] [role="radio"]')].map(one => one.getAttribute("aria-label")), french
   ? ["Celles de Zotero", "Papier", "Crème", "Pêche", "Gris", "Nuit", "Nuit chaude"]
   : ["Zotero's Own", "Paper", "Cream", "Peach", "Grey", "Night", "Warm Night"]);
-same("a choice leaves the menu open", item("theme", "night").getAttribute("closemenu"), "none");
-item("theme", "night").doCommand();
+choice("theme", "night").click();
 await sleep(150);
-same("chosen from the menu, a pair colours the page and its text",
+same("a choice leaves the panel open, and is the one marked in it", [x.panel.open, marked("theme")], [true, ["night"]]);
+same("chosen in the panel, a pair colours the page and its text",
   [style(page(".editor-core"), "background-color"), style(page(".primary-editor > p"), "color"), style(page(".primary-editor h1"), "color"), kept()[0]],
   ["rgb(18, 18, 18)", "rgb(224, 224, 224)", "rgb(224, 224, 224)", "night"]);
 same("the editor's toolbar keeps Zotero's colours", style(page(".toolbar"), "background-color"), toolbar);
@@ -79,6 +89,9 @@ for (let name of Object.keys(pairs)) {
   seen[name] = [style(page(".editor-core"), "background-color"), style(page(".primary-editor > p"), "color")];
 }
 same("each of the six pairs gives its background and its text colour", seen, pairs);
+same("and the tile of each pair, in the panel, is drawn in those two colours",
+  Object.fromEntries(Object.keys(pairs).map(name => [name, [win.getComputedStyle(choice("theme", name)).backgroundColor, win.getComputedStyle(choice("theme", name)).color]])), pairs);
+same("the panel stayed open all the while, and marks the pair in force", [x.panel.open, marked("theme")], [true, ["warmNight"]]);
 let link = style(page(".primary-editor a"), "color");
 check("on a dark page a link is light enough to read", /^color\(srgb 0\.4\d+ 0\.5\d+ 0\.8\d+\)$/.test(link), link);
 
@@ -175,14 +188,19 @@ same("the same note in Zotero's own pane keeps Zotero's page",
 win.Zotero_Tabs.select(x.tab.id);
 await sleep(200);
 
-// Back to how it was.
-x.fillOptionsMenu();
-let reset = x.optionsMenu.querySelector('menuitem[data-group="pageReset"]');
-same("the page can be reset from the menu", [reset.getAttribute("label"), reset.hasAttribute("disabled")], [french ? "Rétablir la page" : "Reset the Page", false]);
-reset.doCommand();
+// Back to how it was. (The panel went with its tab: it is opened again, by its button.)
+same("the panel closed with its tab", [x.panel.open, doc.querySelectorAll(".znx-panel").length], [false, 0]);
+x.pageButton.click();
+await until(() => x.panel.open, 3000);
+same("opened again, the panel marks what is in force", ["theme", "width", "margins", "line", "paragraphs"].map(name => marked(name)), [["night"], ["medium"], ["medium"], ["loose"], ["apart"]]);
+let reset = x.panel.node.querySelector(".znx-panel-reset");
+same("the page can be reset from the panel", [reset.textContent, reset.disabled], [french ? "Rétablir la page" : "Reset the Page", false]);
+reset.click();
 await sleep(200);
 same("which gives back Zotero's colours and the medium lines", [style(page(".editor-core"), "background-color"), style(page(".editor-core"), "--editor-max-inner-width"), kept(), x.root.hasAttribute("data-page")],
   ["rgb(255, 255, 255)", "50ch", ["", "medium", "medium", "normal", "normal"], false]);
+same("after which the panel has nothing left to reset", [reset.disabled, ["theme", "width", "margins", "line", "paragraphs"].map(name => marked(name))], [true, [[""], ["medium"], ["medium"], ["normal"], ["normal"]]]);
+x.panel.close();
 x.setPage("width", "full");
 await sleep(150);
 same("with the whole width and nothing else, no style sheet is left in the editor", [x.pageSheet, style(page(".primary-editor"), "max-width")], [null, "none"]);

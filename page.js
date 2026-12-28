@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* The page the open note is set on: its colours, its typeface, the length of
-   its lines, its margins, the space between lines and between paragraphs, and
-   whether the tags and links stay under it. Data and pure functions, shared
-   with the tests: explorer.js reads the settings from the preferences, offers
-   them in its menu, and puts the style sheet that css() writes in the frame
-   of Zotero's note editor. */
+   its lines, its margins, the space between lines and between paragraphs,
+   when the editor's formatting toolbar shows, and whether the tags and links
+   stay under it. Data and pure functions, shared with the tests: explorer.js
+   reads the settings from the preferences, panel.js offers them in its panel,
+   and explorer.js puts the style sheet that css() writes in the frame of
+   Zotero's note editor. */
 
 var NotePage = {
   // Background and text colours that go together: the six pairs ZotEpub offers
@@ -31,21 +32,27 @@ var NotePage = {
     Object.freeze({ name: "warmNight", background: "#282828", foreground: "#EBDBB2" })
   ]),
 
-  // What can be chosen, in the order of the menu. No theme, and the "medium"
-  // and "normal" of the rest, are what Zotero's editor does by itself.
+  // What can be chosen, in the order of the panel. No theme, the "medium" and
+  // "normal" of the rest, and a toolbar that is "shown", are what Zotero's
+  // editor does by itself. The toolbar is the editor's own, with its buttons
+  // for bold, colours, links and the like: always there ("shown"), only while
+  // text is selected ("selection"), or never ("hidden").
   CHOICES: Object.freeze({
     theme: Object.freeze(["", "paper", "cream", "peach", "grey", "night", "warmNight"]),
     width: Object.freeze(["narrow", "medium", "wide", "full"]),
     margins: Object.freeze(["small", "medium", "large", "larger"]),
     line: Object.freeze(["tight", "normal", "loose", "looser"]),
-    paragraphs: Object.freeze(["close", "normal", "apart"])
+    paragraphs: Object.freeze(["close", "normal", "apart"]),
+    toolbar: Object.freeze(["shown", "selection", "hidden"])
   }),
 
   // Only the width departs from Zotero: lines that run the whole width of a
   // large window are the first thing that tires the eye. No typeface is
   // Zotero's own; the footer is the tags, collections and related items that
   // Zotero shows under a note.
-  DEFAULTS: Object.freeze({ theme: "", font: "", width: "medium", margins: "medium", line: "normal", paragraphs: "normal", footer: true }),
+  DEFAULTS: Object.freeze({
+    theme: "", font: "", width: "medium", margins: "medium", line: "normal", paragraphs: "normal", toolbar: "shown", footer: true
+  }),
 
   // Typefaces that suit long reading or writing on a screen, kind by kind:
   // with serifs, without, drawn for readers who find ordinary type hard to
@@ -94,11 +101,16 @@ var NotePage = {
   LINE: Object.freeze({ tight: 1.35, loose: 1.7, looser: 1.9 }),
   // The space between two paragraphs, in times the size of the text. Zotero's own is 1.
   PARAGRAPHS: Object.freeze({ close: 0.45, apart: 1.5 }),
+  // The toolbar of Zotero's editor, in pixels. height: what Zotero's own
+  // sheet gives it, border included (".toolbar{height:41px!important}"); a
+  // toolbar that only shows over a selection is laid over that much of the
+  // note. clear: the space kept between it and the first line of the note.
+  TOOLBAR: Object.freeze({ height: 41, clear: 8 }),
 
-  // The settings chosen among a few values, in the order of the menu.
-  NAMES: Object.freeze(["theme", "width", "margins", "line", "paragraphs"]),
+  // The settings chosen among a few values, in the order of the panel.
+  NAMES: Object.freeze(["theme", "width", "margins", "line", "paragraphs", "toolbar"]),
   // Every setting of the page.
-  ALL: Object.freeze(["theme", "font", "width", "margins", "line", "paragraphs", "footer"]),
+  ALL: Object.freeze(["theme", "font", "width", "margins", "line", "paragraphs", "toolbar", "footer"]),
 
   // The preference that keeps a setting.
   pref(name) {
@@ -302,6 +314,52 @@ var NotePage = {
       // or in a table, which Zotero sets close on purpose.
       rules.push(`.primary-editor>p,.primary-editor blockquote>p{margin-block:${space}em}`);
     }
+    rules.push(...this.toolbarRules(settings.toolbar));
     return rules.join("\n");
+  },
+
+  // The rules for the editor's toolbar: none when it is "shown", as Zotero
+  // has it. The toolbar is the element ".toolbar", the first thing in
+  // ".editor"; under it come the bar of the search inside the note
+  // (".findbar") and a notice (".noticebar") when there is one, then the page
+  // (".editor-core"). ".editor" stacks them as a column.
+  toolbarRules(value) {
+    let editor = "#editor-container .editor", bar = editor + " .toolbar";
+    // Not drawn: the page takes its room. The editor's keyboard shortcuts do
+    // not go through the toolbar, and work without it.
+    if (value === "hidden") return [`${bar}{display:none!important}`];
+    if (value !== "selection") return [];
+    let { height, clear } = this.TOOLBAR;
+    // What makes the toolbar show: the mark that the explorer puts on the
+    // frame while text is selected in the note (the attribute
+    // "znx-selection", see NoteExplorer.markSelection()), the pointer over it,
+    // or the keyboard in it. A toolbar that is not shown takes no click, and
+    // so the pointer cannot be "over" it: the pointer keeps it, it does not
+    // call it.
+    let shown = [`:root[znx-selection] ${bar}`, `${bar}:hover`, `${bar}:focus-within`].join(",");
+    return [
+      // It keeps its place in the column and gives its height back with a
+      // margin: what follows moves up under it, and it lies over the top of
+      // the page, over the text (z-index) but under the editor's own popups,
+      // which are at 100. Its background is made opaque whatever Zotero's
+      // theme gives it, so that the text under it does not show through.
+      `${bar}{position:relative!important;z-index:50!important;margin-bottom:-${height}px!important;`
+        + "background-color:Canvas!important;background-image:linear-gradient(var(--material-toolbar),var(--material-toolbar))!important;"
+        + "opacity:0;pointer-events:none;transition:opacity .15s ease}",
+      `${shown}{opacity:1;pointer-events:auto}`,
+      // One of its drop-downs is open: a ".popup" is in it for as long. A
+      // rule of its own, so that an engine without ":has()" keeps the rest.
+      `${bar}:has(.popup){opacity:1;pointer-events:auto}`,
+      // The search inside the note and the notice go above it: they take
+      // room, and the toolbar then lies over the page just under them.
+      `${editor} .findbar,${editor} .noticebar{order:-1}`,
+      // With the note scrolled to its top, the toolbar would cover the first
+      // line, the very one whose words are being selected: the page starts
+      // just under where the toolbar shows. That room scrolls away with the
+      // text; further down the note, nothing is kept for the toolbar.
+      `${editor} .editor-core .primary-editor{padding-top:max(var(--editor-padding-block),${height + clear}px)!important}`,
+      // No fade for a reader who asked the system for less motion.
+      `@media (prefers-reduced-motion:reduce){${bar}{transition:none}}`
+    ];
   }
 };

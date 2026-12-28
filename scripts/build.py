@@ -24,6 +24,7 @@ RUNTIME_FILES = (
     "manifest.json",
     "markdown.js",
     "page.js",
+    "panel.js",
     "prefs.js",
     "prefs.xhtml",
     "search.js",

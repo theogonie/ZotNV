@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "ZotNV",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Search and write notes from a single field, in the manner of Notational Velocity.",
   "icons": {
     "48": "icons/icon-48.png",

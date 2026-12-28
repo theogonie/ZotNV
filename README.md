@@ -16,7 +16,7 @@ Les captures de cette page montrent des notes fictives, dans un profil Zotero de
 
 Il faut Zotero 10 ou Zotero 11.
 
-1. Télécharger `ZotNV-0.5.0.xpi` depuis la page [Releases](https://github.com/theochass/ZotNV/releases) du dépôt, ou le construire (voir [Développement](#développement)).
+1. Télécharger le fichier `.xpi` de la dernière version depuis la page [Releases](https://github.com/theochass/ZotNV/releases) du dépôt, ou le construire (voir [Développement](#développement)).
 2. Dans Zotero : **Outils → Extensions**, roue dentée, **Install Plugin From File…**, puis choisir le fichier.
 
 L'explorateur s'ouvre ensuite par **Outils → Explorateur de notes**, par le bouton en forme de note à droite de la barre d'onglets, ou par ⇧⌘E (Ctrl+Maj+E sous Windows et Linux).
@@ -128,13 +128,29 @@ Sous Windows et Linux, Ctrl remplace ⌘.
 
 Au clavier, ⌘+ et ⌘− changent les deux tailles en même temps, de 10 % à chaque appui, quand l'onglet Notes est affiché. ⌘0, ou « Rétablir la taille du texte » dans le menu ⋯, revient à la taille normale.
 
+Le panneau « Page de la note » (voir ci-dessous) a une rangée « Taille du texte » pour le texte de la note seule : − et +, du même pas que le clavier, et entre les deux la taille, sur laquelle un clic revient à 100 %.
+
 ![Texte agrandi : la liste à 120 % et la note à 150 %](docs/images/explorer-zoom.png)
 
 Ce réglage est propre à l'explorateur : la taille de police des notes choisie dans Zotero ne change pas.
 
 ### Page de la note
 
-Le menu ⋯ → « Page de la note » règle la page sur laquelle la note se lit et s'écrit. Chaque choix s'applique aussitôt et laisse le menu ouvert, pour en essayer plusieurs avec la note sous les yeux.
+Le bouton **Aa**, à droite du champ de recherche, ouvre le panneau « Page de la note » : il règle la page sur laquelle la note se lit et s'écrit. Chaque choix s'applique aussitôt et le panneau reste ouvert, pour en essayer plusieurs avec la note sous les yeux. Il se ferme par Échap, par un clic en dehors de lui ou par un second clic sur le bouton. Le menu ⋯ y mène aussi, par « Page de la note… ».
+
+![Le panneau « Page de la note », ouvert sur une note : couleurs, police, taille du texte, longueur des lignes, marges, interligne, paragraphes, barre de mise en forme](docs/images/explorer-panneau.png)
+
+De haut en bas, le panneau montre :
+
+- **Couleurs** : sept pastilles « Aa », chacune aux couleurs de sa page ; celle qui est en vigueur est entourée. Le pointeur posé sur une pastille donne son nom et son contraste ;
+- **Police** : une liste qui défile, chaque nom écrit dans sa police ;
+- **Taille du texte** : − et +, et la taille entre les deux ;
+- **Longueur des lignes**, **Marges**, **Interligne**, **Paragraphes** : une rangée de petits dessins par réglage, du plus serré au plus large. Le pointeur posé sur un dessin donne son nom ;
+- **Barre de mise en forme** : Toujours, À la sélection, Masquée ;
+- la case **Marqueurs et liens sous la note** ;
+- **Rétablir la page**, qui revient aux réglages d'origine.
+
+Au clavier, Tab passe d'un réglage au suivant et les flèches changent le choix dans une rangée.
 
 | Réglage | Choix (en gras, celui d'origine) | Sans l'extension, Zotero donne |
 | --- | --- | --- |
@@ -144,6 +160,7 @@ Le menu ⋯ → « Page de la note » règle la page sur laquelle la note se lit
 | Marges | Petites, **Moyennes**, Grandes, Très grandes | moyennes |
 | Interligne | Serré (1,35), **Normal** (1,5), Aéré (1,7), Très aéré (1,9) | normal |
 | Paragraphes | Rapprochés, **Normaux**, Espacés | normaux |
+| Barre de mise en forme | **Toujours**, À la sélection, Masquée | toujours affichée |
 | Marqueurs et liens sous la note | **affichés**, ou masqués | affichés |
 
 Un seul réglage d'origine s'écarte de Zotero : les lignes sont de longueur moyenne, en colonne au milieu du volet, au lieu de courir sur toute sa largeur. Les typographes tiennent 45 à 75 caractères par ligne pour confortables, et 66 pour l'idéal (R. Bringhurst, *The Elements of Typographic Style*). « Toute la largeur » redonne la page de Zotero ; « Rétablir la page » revient aux réglages d'origine.
@@ -179,21 +196,35 @@ Les six paires de couleurs sont celles que [ZotEpub](https://github.com/theochas
 
 Avec « Celles de Zotero », le filet et le surlignage restent ceux d'origine. Le surlignage que vous posez vous-même dans une note avec l'outil de Zotero n'est pas changé : il fait partie de la note, et sa couleur, à demi transparente, se mêle déjà à celle de la page.
 
-D'une note à l'autre, la page garde sa couleur. Zotero reconstruit son éditeur à chaque changement de note ; pendant cet instant, c'est le fond de la page qui se voit, et non du blanc.
+D'une note à l'autre, rien ne clignote. Zotero reconstruit son éditeur à chaque changement de note, et pendant cet instant il ne dessine rien : la note précédente reste donc à l'écran jusqu'à ce que la suivante soit dessinée (depuis la version 0.6.0 ; auparavant le volet se vidait un instant). Derrière, le fond de l'éditeur est celui de la page, et non du blanc.
 
-**Police.** Outre celle de Zotero, le menu propose les polices de lecture que l'ordinateur possède, classées par genre : avec empattements, sans empattements, à lisibilité renforcée, à chasse fixe. Chaque nom est écrit dans sa police.
+**Police.** Outre celle de Zotero, le panneau propose les polices de lecture que l'ordinateur possède, classées par genre : avec empattements, sans empattements, à lisibilité renforcée, à chasse fixe. Chaque nom est écrit dans sa police.
 
 - L'extension n'embarque aucune police. Elle part d'une sélection de polices adaptées à la lecture et à l'écriture à l'écran : celles que [ZotEpub](https://github.com/theochass/ZotEpub) fournit pour les livres (Literata, Source Serif 4, Atkinson Hyperlegible Next, Luciole…), d'autres souvent installées exprès, puis celles que macOS, Windows et Linux apportent (Georgia, Palatino, Charter, Menlo…). Seules celles que l'ordinateur possède sont montrées, dix au plus par genre.
-- Une autre police s'indique par son nom dans la préférence `extensions.zotero.noteExplorer.pageFont` ; le menu la montre alors à part.
+- Une autre police s'indique par son nom dans la préférence `extensions.zotero.noteExplorer.pageFont` ; le panneau la montre alors à part, en tête de liste.
 - Le titre, les listes, les citations et les tableaux de la note la prennent ; un passage de code garde la police à chasse fixe de l'éditeur.
 
-**Marqueurs et liens sous la note.** Décochée, cette entrée retire le bloc que Zotero place sous la note (marqueurs, bibliothèques et collections, connexes), et la note occupe toute la hauteur du volet. Rien n'est retiré de la note : ses marqueurs reviennent en recochant l'entrée, et restent visibles dans la bibliothèque de Zotero.
+**Marqueurs et liens sous la note.** Décochée, cette case retire le bloc que Zotero place sous la note (marqueurs, bibliothèques et collections, connexes), et la note occupe toute la hauteur du volet. Rien n'est retiré de la note : ses marqueurs reviennent en recochant la case, et restent visibles dans la bibliothèque de Zotero.
 
 ![Une note dans une police à empattements, sur une page Papier, sans le bloc des marqueurs et des liens](docs/images/explorer-page-police.png)
 
-Ces réglages ne touchent que le texte de la note ouverte dans l'explorateur. La barre d'outils de l'éditeur, les notes ouvertes ailleurs dans Zotero et le contenu des notes ne changent pas : rien n'est écrit dans la note. Agrandir le texte élargit la colonne d'autant.
+**Barre de mise en forme.** La barre d'outils que l'éditeur de Zotero place au-dessus de la note (styles, couleurs, liens, recherche) s'affiche selon l'un de ces trois choix :
+
+- **Toujours** : comme dans Zotero.
+- **À la sélection** : la barre ne prend plus de place. Elle apparaît par-dessus le haut de la note dès que du texte y est sélectionné, et s'efface quand il ne l'est plus. Elle reste aussi tant que le pointeur est dessus, que le clavier s'y trouve ou qu'un de ses menus est ouvert. Le haut de la page garde la hauteur de la barre, quelles que soient les marges : la première ligne n'est donc jamais recouverte. Plus bas dans une note longue, la barre recouvre le haut du texte affiché tant que dure la sélection.
+- **Masquée** : la barre n'est plus affichée, et la note occupe sa place.
+
+Sans la barre, les raccourcis de Zotero fonctionnent comme avant : ⌘B pour le gras, ⌘I pour l'italique, ⌘F pour chercher dans la note, dont la barre de recherche s'ouvre alors en haut de la note.
+
+![Une note sans la barre de mise en forme : le texte commence en haut du volet](docs/images/explorer-sans-barre.png)
+
+Ces réglages ne valent que pour la note ouverte dans l'explorateur. Les notes ouvertes ailleurs dans Zotero gardent leur page et leur barre, et le contenu des notes ne change pas : rien n'est écrit dans la note. Agrandir le texte élargit la colonne d'autant.
 
 ![La paire Nuit chaude, dans le thème sombre de Zotero](docs/images/explorer-page-nuit.png)
+
+Le panneau suit le thème de Zotero, clair ou sombre.
+
+![Le panneau « Page de la note » dans le thème sombre de Zotero, sur une page Nuit chaude](docs/images/explorer-panneau-sombre.png)
 
 ### Options d'affichage
 
@@ -201,7 +232,7 @@ Le bouton ⋯ propose aussi :
 
 - le tri par date de modification, par date de création ou par titre ;
 - la disposition, liste à gauche ou liste en haut ;
-- « Page de la note » : couleurs, police, longueur des lignes, marges, espacements, et le bloc des marqueurs et des liens sous la note (voir [Page de la note](#page-de-la-note)) ;
+- « Page de la note… », qui ouvre le même panneau que le bouton Aa : couleurs, police, taille du texte, longueur des lignes, marges, espacements, barre de mise en forme, et le bloc des marqueurs et des liens sous la note (voir [Page de la note](#page-de-la-note)) ;
 - « Afficher les extraits » : décoché, la liste ne montre plus que les titres et les dates, comme la barre latérale de nvALT. La recherche porte toujours sur le texte ;
 - « Afficher les dates » : décoché, la liste ne montre plus de date. Avec les extraits masqués aussi, il ne reste que les titres ;
 - « Sortir dans une fenêtre » (voir [Fenêtre à part](#fenêtre-à-part)) ;
@@ -292,7 +323,7 @@ Seuls les paragraphes de texte simple sont convertis ; ce qui est déjà mis en 
 - Un lien `[[…]]` désigne une note par son titre : renommer la note ne met pas à jour les liens qui la citent.
 - L'export et « Copier en Markdown » ne reprennent ni les images enregistrées dans Zotero ni les marqueurs ; une citation de document est copiée sous forme de texte.
 - Sans marqueur d'épingle indiqué dans les préférences, les épingles ne sont pas synchronisées.
-- Les couleurs de la page s'arrêtent au texte de la note : la barre d'outils de l'éditeur et les volets placés sous la note gardent celles de Zotero. Une paire sombre va donc mieux avec le thème sombre de Zotero. Les longueurs de ligne annoncées ont été mesurées avec la police d'origine de Zotero et un texte français ; une autre police les décale, et une police à chasse fixe donne des lignes moyennes de 50 caractères.
+- Les couleurs de la page s'arrêtent au texte de la note : la barre de mise en forme de l'éditeur et les volets placés sous la note gardent celles de Zotero. Une paire sombre va donc mieux avec le thème sombre de Zotero. Les longueurs de ligne annoncées ont été mesurées avec la police d'origine de Zotero et un texte français ; une autre police les décale, et une police à chasse fixe donne des lignes moyennes de 50 caractères.
 - Une police choisie puis désinstallée laisse le texte dans une police du même genre ; un caractère qu'elle n'a pas est dessiné de la même façon.
 - La fenêtre à part a ses menus Fichier, Édition et Fenêtre, ceux des fenêtres de note de Zotero ; elle n'a ni la barre d'onglets ni le menu Outils de la fenêtre principale.
 - Testé avec Zotero 10.0.11 et Zotero 11.0 sous macOS, en français et en anglais. Windows, Linux et les autres versions de Zotero n'ont pas été essayés ; Zotero 9 refuse d'installer l'extension.
@@ -308,7 +339,7 @@ python3 scripts/build.py        # construit dist/ZotNV-<version>.xpi, updates.js
 python3 tests/runtime/run.py    # vérifications dans un vrai Zotero
 ```
 
-**Vérifications dans Zotero.** `tests/runtime/run.py` lance Zotero sans fenêtre sur un profil et un dossier de données créés pour l'occasion dans un dossier temporaire, y installe le paquet construit, exécute les scénarios de `tests/runtime/checks/` (installation, recherche, création, périmètre de la liste, sélection et Markdown, éditeur, préférences, page de la note, polices, couleurs et dates, fenêtre à part), puis quitte Zotero et supprime le profil. Votre bibliothèque n'est ni lue ni modifiée, et le profil de test n'a pas d'accès au réseau.
+**Vérifications dans Zotero.** `tests/runtime/run.py` lance Zotero sans fenêtre sur un profil et un dossier de données créés pour l'occasion dans un dossier temporaire, y installe le paquet construit, exécute les scénarios de `tests/runtime/checks/` (installation, recherche, création, périmètre de la liste, sélection et Markdown, éditeur, préférences, page de la note, polices, couleurs et dates, fenêtre à part, panneau de la page et barre de mise en forme), puis quitte Zotero et supprime le profil. Votre bibliothèque n'est ni lue ni modifiée, et le profil de test n'a pas d'accès au réseau.
 
 ```sh
 python3 tests/runtime/run.py --locale en-US     # dans une autre langue
@@ -325,7 +356,8 @@ Le lanceur n'a été essayé que sous macOS. C'est le moyen le plus rapide de sa
 | `content/notes.xhtml`, `content/notes.js` | la fenêtre à part : une fenêtre de Zotero vide, avec ses menus, où l'explorateur s'installe |
 | `search.js` | recherche, filtres, orthographes proches, classement, extraits et surlignage |
 | `highlight.js` | surlignage et liens dans la note ouverte |
-| `page.js` | page de la note ouverte : paires de couleurs, polices, longueur des lignes, marges, espacements, bloc sous la note |
+| `page.js` | page de la note ouverte : paires de couleurs, polices, longueur des lignes, marges, espacements, barre de mise en forme, bloc sous la note |
+| `panel.js` | le panneau « Page de la note » : ses pastilles, sa liste de polices, ses rangées de dessins, son clavier |
 | `markdown.js` | copie d'une note en Markdown, conversion du Markdown en texte mis en forme |
 | `store.js` | copie en mémoire des notes, tenue à jour par les notifications de Zotero |
 | `strings.js` | textes de l'interface, en français et en anglais |
