@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const { ROOT, createZotero, createWindow, createFiles, loadPlugin, sleep, key, FakeNode } = require("./helpers.cjs");
+const { ROOT, createZotero, createWindow, createServices, createFiles, loadPlugin, sleep, key, FakeNode } = require("./helpers.cjs");
 
 const GROUP = { libraryID: 2, libraryType: "group", name: "Groupe", editable: false };
 const USER = { libraryID: 1, libraryType: "user", name: "Ma bibliothèque", editable: true };
@@ -416,12 +416,19 @@ test("the options menu sorts, changes the layout and switches library", async ()
   let items = explorer.optionsMenu.querySelectorAll("menuitem");
   assert.deepEqual(items.map(item => item.getAttribute("label")), [
     "Trier par date de modification", "Trier par date de création", "Trier par titre",
-    "Liste à gauche", "Liste en haut", "Afficher les extraits", "Inclure les notes rattachées aux documents",
-    "Ma bibliothèque", "Groupe", "Toutes les bibliothèques", "Exporter les notes listées en Markdown…", "Rétablir la taille du texte"
+    "Liste à gauche", "Liste en haut", "Afficher les extraits", "Afficher les dates", "Inclure les notes rattachées aux documents",
+    "Ma bibliothèque", "Groupe", "Toutes les bibliothèques",
+    "Celles de Zotero", "Papier", "Crème", "Pêche", "Gris", "Nuit", "Nuit chaude",
+    "Celle de Zotero",
+    "Courtes", "Moyennes", "Longues", "Toute la largeur",
+    "Petites", "Moyennes", "Grandes", "Très grandes",
+    "Serré", "Normal", "Aéré", "Très aéré",
+    "Rapprochés", "Normaux", "Espacés", "Marqueurs et liens sous la note", "Rétablir la page",
+    "Exporter les notes listées en Markdown…", "Rétablir la taille du texte", "Sortir dans une fenêtre"
   ]);
   assert.deepEqual(items.filter(item => item.hasAttribute("checked")).map(item => item.getAttribute("data-value") || item.getAttribute("data-group")),
-    ["modified", "side", "previews", "1"]);
-  assert.equal(items.at(-1).getAttribute("disabled"), "true", "nothing to reset at the normal size");
+    ["modified", "side", "previews", "dates", "1", "page", "page", "medium", "medium", "normal", "normal", "pageFooter"]);
+  assert.equal(items.at(-2).getAttribute("disabled"), "true", "nothing to reset at the normal size");
 
   explorer.input.dispatchEvent(key("ArrowDown"));
   let selected = explorer.selectedID;
@@ -920,32 +927,48 @@ test("both languages define the same texts with the same placeholders", () => {
   for (let name of used) assert.ok(name in NoteExplorerStrings.en, name);
 });
 
-function bootstrap() {
+function bootstrap({ chromeFails = false } = {}) {
   let Zotero = createZotero();
   let files = createFiles(Zotero);
   let windows = [createWindow(Zotero)];
   Zotero.getMainWindows = () => windows;
+  Zotero.getMainWindow = () => windows[0] || null;
   let alerts = [];
-  let Services = {
-    prompt: { confirm: () => true, alert: (window, title, text) => alerts.push(text) },
-    scriptloader: {
-      loadSubScript(url, target) {
-        let context = vm.createContext({ Zotero, Services, console, ...files });
-        vm.runInContext(fs.readFileSync(path.join(ROOT, url.replace("root/", "")), "utf8"), context);
-        for (let name of ["NoteExplorerStrings", "NoteSearch", "NoteMarkdown", "NoteStore", "NoteHighlighter", "NoteExplorer"]) {
-          if (context[name]) target[name] = context[name];
+  let Services = createServices(Zotero, alerts);
+  // What the plugin registers with the application, and what it listens to.
+  let chrome = [], topics = new Map();
+  Services.io = { newURI: spec => ({ spec }) };
+  Services.obs = { addObserver: (observer, topic) => topics.set(topic, observer), removeObserver: (observer, topic) => topics.delete(topic) };
+  let Cc = {
+    "@mozilla.org/addons/addon-manager-startup;1": {
+      getService: () => ({
+        registerChrome(manifest, entries) {
+          if (chromeFails) throw new Error("no address for a plugin's window");
+          let handle = { manifest: manifest.spec, entries, destructed: false, destruct() { handle.destructed = true; } };
+          chrome.push(handle);
+          return handle;
         }
-        // The scripts refer to one another through the shared scope.
-        Object.assign(context, target);
-        loaded.push(context);
+      })
+    }
+  };
+  let Ci = { amIAddonManagerStartup: "amIAddonManagerStartup" };
+  Services.scriptloader = {
+    loadSubScript(url, target) {
+      let context = vm.createContext({ Zotero, Services, console, ...files });
+      vm.runInContext(fs.readFileSync(path.join(ROOT, url.replace("root/", "")), "utf8"), context);
+      for (let name of ["NoteExplorerStrings", "NoteSearch", "NoteMarkdown", "NoteStore", "NoteHighlighter", "NotePage", "NoteExplorer"]) {
+        if (context[name]) target[name] = context[name];
       }
+      // The scripts refer to one another through the shared scope.
+      Object.assign(context, target);
+      loaded.push(context);
     }
   };
   let loaded = [];
-  let context = vm.createContext({ Zotero, Services, console });
+  let context = vm.createContext({ Zotero, Services, Cc, Ci, console });
   vm.runInContext(fs.readFileSync(path.join(ROOT, "bootstrap.js"), "utf8"), context);
   let share = () => { for (let item of loaded) Object.assign(item, context.scope); };
-  return { Zotero, windows, context, share, alerts };
+  return { Zotero, Services, windows, context, share, alerts, chrome, topics };
 }
 
 test("the plugin starts in open windows, follows new ones and cleans up on shutdown", async () => {
@@ -1872,7 +1895,7 @@ test("the words searched for are marked in the open note, and its [[links]] show
   assert.deepEqual(frame.marks.get("znx-match"), ["Carnet", "phare"], "a word is found across the pieces of a block");
   assert.deepEqual(frame.marks.get("znx-link"), ["[[Liste de courses]]"]);
   assert.equal(frame.scrolled, 1, "the first match is brought into view");
-  assert.equal(frame.sheets.length, 1);
+  assert.equal(frame.sheets.length, 2, "the sheet of the marks, and the one of the page");
   // The search changes: the marks follow, without moving the note again.
   type(explorer, "carnet");
   await sleep(300);
@@ -2095,3 +2118,263 @@ test("the plugin has an icon, in the two sizes Zotero asks for", () => {
   assert.match(drawing, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 96 96"/);
   assert.equal(/<script|href=|url\((?!#)/.test(drawing), false, "the drawing stands alone");
 });
+
+// ---- The dates of the list ----------------------------------------------------
+
+test("the dates can be left out of the list, from the menu or from the preferences", async () => {
+  let { explorer, Zotero } = await opened({ notes: NOTES });
+  let dates = () => rows(explorer).map(row => row._date.textContent);
+  assert.equal(explorer.root.getAttribute("data-dates"), "true");
+  assert.ok(dates().length > 1 && dates().every(text => text.length > 0), "each note has its date at first");
+  explorer.optionsButton.dispatchEvent({ type: "click" });
+  let entry = explorer.optionsMenu.querySelector('[data-group="dates"]');
+  assert.deepEqual([entry.getAttribute("label"), entry.getAttribute("type"), entry.getAttribute("checked")], ["Afficher les dates", "checkbox", "true"]);
+  entry.dispatchEvent({ type: "command" });
+  await sleep(10);
+  assert.equal(explorer.root.getAttribute("data-dates"), "false");
+  assert.ok(dates().every(text => text === ""), "no line holds a date any more");
+  assert.equal(Zotero.Prefs.get("noteExplorer.dates"), false);
+  explorer.optionsButton.dispatchEvent({ type: "click" });
+  assert.equal(explorer.optionsMenu.querySelector('[data-group="dates"]').hasAttribute("checked"), false);
+  // Changed in another window, or in the preferences: it applies at once.
+  Zotero.Prefs.set("noteExplorer.dates", true);
+  await sleep(10);
+  assert.equal(explorer.root.getAttribute("data-dates"), "true");
+  assert.ok(dates().every(text => text.length > 0));
+  // A rule of the sheet takes the dates away; the list keeps its columns.
+  let css = fs.readFileSync(path.join(ROOT, "explorer.css"), "utf8");
+  assert.match(css, /#znx-root\[data-dates="false"\] \.znx-date \{\s*display: none;/);
+  assert.match(fs.readFileSync(path.join(ROOT, "prefs.js"), "utf8"), /noteExplorer\.dates", true\)/);
+});
+
+test("an explorer that starts with the dates left out shows none", async () => {
+  let { explorer } = await opened({ notes: NOTES, prefs: { dates: false } });
+  assert.equal(explorer.root.getAttribute("data-dates"), "false");
+  assert.ok(rows(explorer).every(row => row._date.textContent === ""));
+});
+
+// ---- A window of its own ------------------------------------------------------
+
+// The plugin started in a main window with two notes, its tab open and its notes read.
+async function started(prefs = {}, options = {}) {
+  let app = bootstrap(options);
+  for (let [name, value] of Object.entries(prefs)) app.Zotero.Prefs.set("noteExplorer." + name, value);
+  app.ids = ["<h1>Phare d'Eckmühl</h1><p>houle</p>", "<h1>Balise du chenal</h1><p>quatre secondes</p>"].map(note => app.Zotero.addNote(note, { notify: false }));
+  await app.context.startup({ rootURI: "root/", version: "0.1.0" });
+  app.share();
+  app.main = app.windows[0];
+  app.explorer = app.main.ZoteroNoteExplorer;
+  app.Explorer = app.explorer.constructor;
+  return app;
+}
+
+async function read(explorer) {
+  explorer.list.clientHeight = 600;
+  await sleep(10);
+  for (let end = Date.now() + 2000; Date.now() < end && explorer.store && !explorer.store.loaded; ) await sleep(5);
+  await sleep(10);
+}
+
+const lastEntry = explorer => {
+  explorer.optionsButton.dispatchEvent({ type: "click" });
+  return explorer.optionsMenu.querySelectorAll("menuitem").at(-1);
+};
+
+test("the explorer leaves its tab for a window of its own, and comes back with its search and its note", async () => {
+  let { Zotero, Services, main, explorer, Explorer, context, ids, chrome } = await started();
+  // (Read as text: the lists were made by the plugin, in its own scope.)
+  assert.equal(JSON.stringify(chrome.map(handle => [handle.manifest, handle.entries])), JSON.stringify([["root/manifest.json", [["content", "zotnv", "content/"]]]]),
+    "the window's address is registered when the plugin starts");
+  explorer.open();
+  await read(explorer);
+  type(explorer, "balise");
+  await sleep(120);
+  assert.equal(explorer.selectedID, ids[1]);
+
+  let out = lastEntry(explorer);
+  assert.deepEqual([out.getAttribute("label"), out.getAttribute("data-group")], ["Sortir dans une fenêtre", "window"]);
+  out.dispatchEvent({ type: "command" });
+  await sleep(10);
+  assert.equal(explorer.tab, null, "the tab is gone");
+  assert.deepEqual(main.Zotero_Tabs._tabs.map(tab => tab.type), ["library"]);
+  assert.equal(Services.ww.opened.length, 1);
+  let asked = Services.ww.opened[0];
+  assert.deepEqual([asked.url, asked.name, asked.features], ["chrome://zotnv/content/notes.xhtml", "zotnv-notes", "chrome,resizable,centerscreen,dialog=no"]);
+  assert.deepEqual([Zotero.Prefs.get("noteExplorer.tabOpen"), Zotero.Prefs.get("noteExplorer.windowOpen")], [false, true]);
+
+  // The window has loaded: the plugin puts an explorer in it.
+  let notes = Services.ww.load(), outside = notes.ZoteroNoteExplorer;
+  assert.ok(outside && outside.detached && Explorer.out.controller === outside);
+  await read(outside);
+  assert.equal(notes.document.title, "Notes");
+  assert.equal(notes.document.getElementById("znx-host").querySelector("#znx-root"), outside.root);
+  assert.equal(notes.document.getElementById("znx-open"), null, "no button, menu or shortcut is added to it");
+  assert.deepEqual([outside.input.value, [...outside.results].map(entry => entry.title), outside.selectedID, outside.editor.item?.id],
+    ["balise", ["Balise du chenal"], ids[1], ids[1]], "the search and the note came along");
+
+  // From the main window, the button and the shortcut bring it forward.
+  explorer.open();
+  assert.deepEqual([explorer.tab, Services.ww.opened.length, notes.focused], [null, 1, 1]);
+  // A note is shown in the library of the main window.
+  await outside.onRowCommand("show");
+  assert.deepEqual([[...main.ZoteroPane.selected], main.Zotero_Tabs.selectedID, main.focused], [[ids[1]], "zotero-pane", 1]);
+  // A setting changed anywhere reaches it.
+  Zotero.Prefs.set("noteExplorer.dates", false);
+  assert.equal(outside.root.getAttribute("data-dates"), "false");
+
+  // And back.
+  let back = lastEntry(outside);
+  assert.deepEqual([back.getAttribute("label"), back.getAttribute("data-group")], ["Remettre dans un onglet", "window"]);
+  back.dispatchEvent({ type: "command" });
+  await sleep(10);
+  assert.deepEqual([notes.closed, Explorer.out, outside.dead, outside.editor.destroyed], [true, null, true, 1]);
+  assert.ok(explorer.tab, "the tab is back");
+  await read(explorer);
+  assert.deepEqual([explorer.input.value, explorer.selectedID, explorer.editor.item?.id, main.Zotero_Tabs.selectedID === explorer.tab.id], ["balise", ids[1], ids[1], true]);
+  assert.deepEqual([Zotero.Prefs.get("noteExplorer.tabOpen"), Zotero.Prefs.get("noteExplorer.windowOpen")], [true, false]);
+  assert.equal(main.focused, 2);
+
+  context.shutdown({}, 4);
+  assert.equal(Zotero.Notifier.count, 0);
+  assert.equal(Zotero.Prefs.watchers.size, 0, "no setting is watched any more");
+  assert.equal(Zotero.errors.length, 0);
+});
+
+test("what was being written is handed over before the explorer moves, and only then", async () => {
+  let { Zotero, Services, main, explorer, ids } = await started();
+  explorer.open();
+  await read(explorer);
+  explorer.select(ids[0], { now: true });
+  await sleep(10);
+  let order = [], close = main.Zotero_Tabs.close;
+  main.Zotero_Tabs.close = function (id) { order.push("tab closed"); return close.call(this, id); };
+  // Nothing unsaved: the editor is not asked to save, and the move is immediate.
+  await explorer.toWindow();
+  assert.deepEqual([order, explorer.editor?.saves], [["tab closed"], undefined]);
+  let outside = Services.ww.load().ZoteroNoteExplorer;
+  await read(outside);
+  // Text typed and not saved yet: saved first, Zotero told, and then the window goes.
+  outside.editor.frame.unsaved = "<p>neuf</p>";
+  outside.editor.onSave = () => {
+    order.push("saved");
+    outside.editor.frame.unsaved = null;
+    setTimeout(() => { order.push("told"); Zotero.Notifier.trigger("modify", "item", [ids[0]]); }, 5);
+  };
+  let unload = Services.ww.opened[0].window.onunload;
+  Services.ww.opened[0].window.onunload = () => { order.push("window closed"); unload(); };
+  let moving = outside.toTab(), again = outside.toTab();
+  await Promise.all([moving, again]);
+  assert.deepEqual(order, ["tab closed", "saved", "told", "window closed"], "asked twice, done once, in this order");
+  assert.ok(explorer.tab);
+  await read(explorer);
+  assert.equal(explorer.selectedID, ids[0]);
+  assert.equal(Zotero.Notifier.count, 2, "only the tabs and the notes are still listened to");
+  assert.equal(Zotero.errors.length, 0);
+});
+
+test("a window closed by its reader stays closed; closed by Zotero quitting or the plugin stopping, it comes back", async () => {
+  let { Zotero, Services, main, explorer, Explorer, context, topics, chrome } = await started();
+  let windowOpen = () => Zotero.Prefs.get("noteExplorer.windowOpen");
+  explorer.open();
+  await read(explorer);
+  await explorer.toWindow();
+  let notes = Services.ww.load(), outside = notes.ZoteroNoteExplorer;
+  await read(outside);
+  notes.close();
+  assert.deepEqual([windowOpen(), Explorer.out, outside.dead, outside.editor.destroyed, explorer.tab], [false, null, true, 1, null],
+    "closed by its reader: nothing is left to restore, and what was written was handed over");
+  // The explorer opens in its tab again.
+  explorer.open();
+  assert.ok(explorer.tab);
+  await read(explorer);
+
+  // Zotero quits: every window is closed, and this one is to come back.
+  await explorer.toWindow();
+  notes = Services.ww.load();
+  await read(notes.ZoteroNoteExplorer);
+  assert.ok(topics.has("quit-application-granted"));
+  topics.get("quit-application-granted").observe();
+  notes.close();
+  assert.equal(windowOpen(), true);
+  context.shutdown({}, 2);
+  assert.equal(windowOpen(), true);
+
+  // The next start: the window, and no tab; a second main window calls nothing forward.
+  let next = await started({ windowOpen: true });
+  assert.equal(next.Services.ww.opened.length, 1);
+  assert.equal(next.explorer.tab, null);
+  let restored = next.Services.ww.load();
+  await read(restored.ZoteroNoteExplorer);
+  let second = createWindow(next.Zotero);
+  next.windows.push(second);
+  await next.context.onMainWindowLoad({ window: second });
+  assert.deepEqual([next.Services.ww.opened.length, restored.focused, second.ZoteroNoteExplorer.tab], [1, 0, null]);
+  // A main window that goes leaves it alone.
+  next.context.onMainWindowUnload({ window: second });
+  next.windows.pop();
+  assert.equal(restored.closed, false);
+
+  // The plugin is stopped or updated: the window goes with it, and is to come back.
+  next.context.shutdown({}, 4);
+  assert.deepEqual([restored.closed, next.Zotero.Prefs.get("noteExplorer.windowOpen"), next.Explorer.out, next.chrome[0].destructed, next.topics.size],
+    [true, true, null, true, 0]);
+  assert.equal(next.Zotero.Notifier.count, 0);
+  assert.equal(next.Zotero.errors.length + Zotero.errors.length, 0);
+  assert.equal(chrome[0].destructed, false, "Zotero quitting leaves the first plugin as it is");
+});
+
+test("a window that cannot be had leaves the explorer in its tab", async () => {
+  // Zotero gives the window no address: the plugin starts all the same, and does not offer the window.
+  let refused = await started({ windowOpen: true }, { chromeFails: true });
+  assert.equal(refused.Zotero.errors.length, 1, "the refusal is logged, once");
+  assert.match(String(refused.Zotero.errors[0]), /no address/);
+  assert.ok(refused.explorer, "the explorer is there");
+  await read(refused.explorer);
+  assert.deepEqual([!!refused.explorer.tab, refused.Services.ww.opened.length, refused.Zotero.Prefs.get("noteExplorer.windowOpen")], [true, 0, false],
+    "the window it was to restore becomes a tab");
+  assert.equal(lastEntry(refused.explorer).getAttribute("data-group") === "window", false, "the menu does not offer what cannot be done");
+  await refused.explorer.toWindow();
+  assert.deepEqual([!!refused.explorer.tab, refused.Services.ww.opened.length], [true, 0]);
+  refused.context.shutdown({}, 4);
+  assert.equal(refused.Zotero.Notifier.count, 0);
+
+  // The window has its address, and still does not open: the explorer goes back to its tab, as it was.
+  let { Zotero, Services, explorer, ids, main } = await started();
+  explorer.open();
+  await read(explorer);
+  type(explorer, "balise");
+  await sleep(120);
+  Services.ww.openWindow = () => { throw new Error("no window today"); };
+  await explorer.toWindow();
+  assert.ok(explorer.tab, "the tab is back");
+  await read(explorer);
+  assert.deepEqual([explorer.input.value, explorer.selectedID, main.Zotero_Tabs.selectedID === explorer.tab.id, explorer.constructor.out], ["balise", ids[1], true, null]);
+  assert.deepEqual([Zotero.Prefs.get("noteExplorer.tabOpen"), Zotero.Prefs.get("noteExplorer.windowOpen")], [true, false]);
+  assert.equal(Zotero.errors.length, 1);
+  assert.match(String(Zotero.errors[0]), /no window today/);
+});
+
+test("the window's own files are in the package, and tell the plugin when the window comes and goes", () => {
+  let build = fs.readFileSync(path.join(ROOT, "scripts", "build.py"), "utf8");
+  for (let file of ["content/notes.xhtml", "content/notes.js"]) {
+    assert.ok(build.includes(`"${file}"`), file);
+    assert.ok(fs.existsSync(path.join(ROOT, file)), file);
+  }
+  let page = fs.readFileSync(path.join(ROOT, "content", "notes.xhtml"), "utf8");
+  assert.ok(page.includes('windowtype="zotnv:notes"') && page.includes('<vbox id="znx-host" flex="1"/>'));
+  // Zotero's note editor and its Edit menu come from Zotero's own scripts.
+  for (let script of ["chrome://zotero/content/customElements.js", "chrome://zotero/content/editMenuOverlay.js", "chrome://zotnv/content/notes.js"]) {
+    assert.ok(page.includes(`loadSubScript("${script}", this)`), script);
+  }
+  assert.equal(/<!DOCTYPE|&[a-zA-Z.]+;/.test(page), false, "no text of Zotero's is borrowed by name: its menus are named by Zotero itself");
+  // The script, run as the window would run it.
+  let calls = [], listeners = {};
+  let io = { loaded: window => calls.push(["loaded", window === fake]), unloading: window => calls.push(["unloading", window === fake]) };
+  let fake = { arguments: [{ wrappedJSObject: io }], addEventListener: (type, handler) => { listeners[type] = handler; } };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, "content", "notes.js"), "utf8"), { window: fake, Zotero: { logError() {} } });
+  listeners.load();
+  listeners.unload();
+  assert.deepEqual(calls, [["loaded", true], ["unloading", true]]);
+  assert.equal(new RegExp('"' + "content/notes" + '\\.[a-z]+' + '"', "g").test(build), true);
+});
+

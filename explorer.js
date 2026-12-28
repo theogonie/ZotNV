@@ -72,6 +72,91 @@ var NoteExplorer = class NoteExplorer {
     return !name || /^(?:con|prn|aux|nul|com\d|lpt\d)$/i.test(name) ? "note" : name;
   }
 
+  // ---- A window of its own ---------------------------------------------------
+  // The explorer can leave its tab for a window of its own: one for the whole
+  // of Zotero, whatever the number of main windows. `out` is that window once
+  // asked for, and its explorer once it has loaded; `home` is what a new
+  // explorer needs to know of the plugin, set when the plugin starts.
+  static WINDOW_URL = "chrome://zotnv/content/notes.xhtml";
+  static out = null;
+  static home = null;
+  static quitting = false;
+
+  // Whether the window can be opened: not when Zotero refused it an address.
+  static get canWindow() {
+    return NoteExplorer.home?.windowed !== false;
+  }
+
+  // Opens the window, or brings it forward when it is there already.
+  // launch: the search and the note to take up there.
+  static openWindow(launch = null) {
+    let out = NoteExplorer.out;
+    if (out?.window && !out.window.closed) {
+      out.window.focus();
+      out.controller?.focusSearch(true);
+      return out.window;
+    }
+    if (!NoteExplorer.home || !NoteExplorer.canWindow) return null;
+    try {
+      // What the window's own script calls once the window has loaded.
+      let io = { loaded: window => NoteExplorer.windowLoaded(window), unloading: window => NoteExplorer.windowUnloading(window) };
+      io.wrappedJSObject = io;
+      let window = Services.ww.openWindow(null, NoteExplorer.WINDOW_URL, "zotnv-notes", "chrome,resizable,centerscreen,dialog=no", io);
+      NoteExplorer.out = { window, controller: null, launch, keep: false };
+      return window;
+    }
+    catch (error) {
+      Zotero.logError(error);
+      NoteExplorer.out = null;
+      return null;
+    }
+  }
+
+  static windowLoaded(window) {
+    let out = NoteExplorer.out;
+    if (!out || out.window !== window || !NoteExplorer.home) {
+      window.close();
+      return;
+    }
+    try {
+      let { rootURI, version } = NoteExplorer.home;
+      let controller = out.controller = new NoteExplorer(window, rootURI, version, { detached: true, launch: out.launch });
+      out.launch = null;
+      window.ZoteroNoteExplorer = controller;
+      controller.init();
+    }
+    catch (error) {
+      Zotero.logError(error);
+      NoteExplorer.closeWindow();
+    }
+  }
+
+  // The window is going: its explorer is taken down while the editor's frame
+  // is still there to hand over what was being written.
+  static windowUnloading(window) {
+    let out = NoteExplorer.out;
+    if (!out || out.window !== window) return;
+    NoteExplorer.out = null;
+    try { out.controller?.destroy(true); }
+    catch (error) { Zotero.logError(error); }
+    try { delete window.ZoteroNoteExplorer; }
+    catch {}
+    // Closed by its reader: it is not to come back when Zotero next starts.
+    // Zotero quitting, or the plugin stopping, closes it too, and then it is.
+    let leaving = NoteExplorer.quitting || Services.startup?.shuttingDown === true;
+    if (!out.keep && !leaving) Zotero.Prefs.set("noteExplorer.windowOpen", false);
+  }
+
+  // keep: the window is to come back with the plugin, as a tab would.
+  static closeWindow(keep = false) {
+    let out = NoteExplorer.out;
+    if (!out) return;
+    out.keep = keep;
+    NoteExplorer.windowUnloading(out.window);
+    try { out.window.close(); }
+    catch (error) { Zotero.logError(error); }
+  }
+
   // What this version of Zotero lacks of what the explorer needs, by name.
   static missing(window) {
     let tabs = window.Zotero_Tabs, lacking = [];
@@ -100,11 +185,15 @@ var NoteExplorer = class NoteExplorer {
     return Math.exp(Math.max(-0.25, Math.min(0.25, step)));
   }
 
-  constructor(window, rootURI, version) {
+  constructor(window, rootURI, version, options = {}) {
     this.window = window;
     this.doc = window.document;
     this.rootURI = rootURI;
     this.version = version;
+    // In a window of its own instead of a tab of the main window; and what
+    // to take up when the explorer is next shown: { query, selectedID }.
+    this.detached = options.detached === true;
+    this.launch = options.launch || null;
     this.dead = false;
     this.chrome = [];
     this.tab = null;
@@ -114,6 +203,7 @@ var NoteExplorer = class NoteExplorer {
     this.sort = ["modified", "added", "title"].includes(sort) ? sort : "modified";
     this.layout = layout === "stack" ? "stack" : "side";
     this.previews = this.getPref("previews") !== false;
+    this.dates = this.getPref("dates") !== false;
     // Text sizes in percent, one for the list and one for the note.
     this.zoom = {
       list: Math.round(NoteExplorer.clampZoom(this.getPref("listZoom"))),
@@ -121,6 +211,10 @@ var NoteExplorer = class NoteExplorer {
     };
     // Unrounded, so that the small steps of a pinch add up.
     this.zoomExact = { ...this.zoom };
+    // How the open note is set on its page, and the style sheet that does it:
+    // { doc, uri } once it is in the document of the editor's frame.
+    this.setting = NotePage.settings(name => this.getPref(NotePage.pref(name)));
+    this.pageSheet = null;
     this.sizes = {
       side: Math.max(NoteExplorer.MIN_LIST, Number(this.getPref("listWidth")) || 320),
       stack: Math.max(NoteExplorer.MIN_LIST, Number(this.getPref("listHeight")) || 220)
@@ -187,6 +281,10 @@ var NoteExplorer = class NoteExplorer {
   // ---- Main window integration -------------------------------------------
 
   init() {
+    if (this.detached) {
+      this.initWindow();
+      return;
+    }
     let doc = this.doc, tabs = this.window.Zotero_Tabs;
     let toolbar = doc.getElementById("zotero-tabs-toolbar");
     if (!tabs || !toolbar) throw new Error("ZotNV: main window tabs unavailable");
@@ -247,8 +345,30 @@ var NoteExplorer = class NoteExplorer {
     // Settings changed in the preferences, or in another window, apply at once.
     this.prefObservers = NoteExplorer.LIVE_PREFS.map(name =>
       Zotero.Prefs.registerObserver("noteExplorer." + name, () => this.onPrefChange(name)));
-    // Zotero restores its own tabs; the explorer restores its own.
-    if (this.getPref("tabOpen")) this.open({ select: !!this.getPref("tabActive") });
+    // Zotero restores its own tabs; the explorer restores its own, or the
+    // window it had been taken out into.
+    if (this.getPref("windowOpen")) {
+      // A second main window does not call forward a window that is there already.
+      // A window that cannot be opened leaves the explorer in its tab.
+      if (!NoteExplorer.out && !NoteExplorer.openWindow()) {
+        this.setPref("windowOpen", false);
+        this.open({ select: false });
+      }
+    }
+    else if (this.getPref("tabOpen")) this.open({ select: !!this.getPref("tabActive") });
+  }
+
+  // In a window of its own there is no tab bar, button or menu to add to:
+  // the window holds the explorer and nothing else.
+  initWindow() {
+    let style = this.el("link", { rel: "stylesheet", href: this.rootURI + "explorer.css?v=" + encodeURIComponent(this.version) });
+    this.doc.documentElement.append(style);
+    this.chrome.push(style);
+    this.doc.title = this.t("tabTitle");
+    this.prefObservers = NoteExplorer.LIVE_PREFS.map(name =>
+      Zotero.Prefs.registerObserver("noteExplorer." + name, () => this.onPrefChange(name)));
+    this.createTab(true);
+    this.focusSearch(true);
   }
 
   // windowClosing: the main window is going away, so leave it as it is.
@@ -269,7 +389,7 @@ var NoteExplorer = class NoteExplorer {
       }
     }
     this.dead = true;
-    Zotero.Notifier.unregisterObserver(this.tabObserverID);
+    if (this.tabObserverID) Zotero.Notifier.unregisterObserver(this.tabObserverID);
     for (let symbol of this.prefObservers || []) Zotero.Prefs.unregisterObserver(symbol);
     this.prefObservers = [];
     if (windowClosing) return;
@@ -284,7 +404,8 @@ var NoteExplorer = class NoteExplorer {
     this.doc.documentElement.removeAttribute("znx-active");
   }
 
-  static LIVE_PREFS = ["children", "allLibraries", "fuzzy", "highlight", "pinTag", "shortcutKey"];
+  static LIVE_PREFS = ["children", "allLibraries", "fuzzy", "highlight", "pinTag", "shortcutKey", "dates",
+    "pageTheme", "pageFont", "pageWidth", "pageMargins", "pageLine", "pageParagraphs", "pageFooter"];
 
   shortcut() {
     let letter = String(this.getPref("shortcutKey") || "E").trim().slice(0, 1).toUpperCase() || "E";
@@ -295,6 +416,10 @@ var NoteExplorer = class NoteExplorer {
     if (this.dead) return;
     let value = this.getPref(name);
     if (name === "children") this.setChildren(value === true);
+    else if (NotePage.named(name)) {
+      this.setting = NotePage.settings(setting => this.getPref(NotePage.pref(setting)));
+      this.applyPage();
+    }
     else if (name === "allLibraries") this.setAllLibraries(value === true);
     else if (name === "fuzzy") {
       this.tolerant = value !== false;
@@ -311,7 +436,8 @@ var NoteExplorer = class NoteExplorer {
       this.pinTag = String(value || "").trim();
       if (this.tab && this.store?.loaded) this.resort();
     }
-    else if (name === "shortcutKey") {
+    else if (name === "dates") this.setDates(value !== false);
+    else if (name === "shortcutKey" && !this.detached) {
       let { letter, label } = this.shortcut();
       this.button.setAttribute("tooltiptext", `${this.t("open")} (${label})`);
       // A key that changes is only taken into account when its keyset is put
@@ -336,16 +462,28 @@ var NoteExplorer = class NoteExplorer {
   // on this attribute keeps it away while the explorer is the selected tab.
   syncActive() {
     if (this.dead) return;
+    if (this.detached) {
+      if (this.tab) this.scheduleRender();
+      return;
+    }
     let active = !!this.tab && this.window.Zotero_Tabs.selectedID === this.tab.id;
     this.doc.documentElement.toggleAttribute("znx-active", active);
     if (active) this.scheduleRender();
   }
 
-  open({ select = true } = {}) {
-    if (this.dead) return;
+  open({ select = true, launch = null } = {}) {
+    if (this.dead || this.detached) return;
+    // Taken out into its own window: that window comes forward.
+    if (NoteExplorer.out) {
+      NoteExplorer.openWindow();
+      return;
+    }
     try {
       if (select && this.tab) this.lastFocus = "search";
-      if (!this.tab) this.createTab(select);
+      if (!this.tab) {
+        this.launch = launch;
+        this.createTab(select);
+      }
       else if (select) this.window.Zotero_Tabs.select(this.tab.id);
       if (select) this.focusSearch(true);
     }
@@ -378,29 +516,126 @@ var NoteExplorer = class NoteExplorer {
     this.keepOpenPref = false;
     let tab = this.tab;
     try {
-      let { container } = this.window.Zotero_Tabs.add({
-        id, type: NoteExplorer.TAB_TYPE, title: this.t("tabTitle"), data: { icon: "note" }, select,
-        onClose: () => this.onTabClosed(tab)
-      });
-      tab.container = container;
+      if (this.detached) {
+        tab.container = this.doc.getElementById("znx-host");
+        if (!tab.container) throw new Error("ZotNV: the window has no place for the explorer");
+      }
+      else {
+        let { container } = this.window.Zotero_Tabs.add({
+          id, type: NoteExplorer.TAB_TYPE, title: this.t("tabTitle"), data: { icon: "note" }, select,
+          onClose: () => this.onTabClosed(tab)
+        });
+        tab.container = container;
+      }
       this.build();
       if (!("mode" in this.editor)) throw new Error(this.t("unsupported", { what: "<note-editor>" }));
     }
     catch (error) {
       this.tab = null;
       // Nothing is left behind of a tab that could not be made.
-      try { this.window.Zotero_Tabs.close(id); }
-      catch {}
+      if (!this.detached) {
+        try { this.window.Zotero_Tabs.close(id); }
+        catch {}
+      }
       throw error;
     }
-    this.setPref("tabOpen", true);
+    this.setPref(this.detached ? "windowOpen" : "tabOpen", true);
     let libraryID = Number(this.getPref("libraryID"));
     if (!this.libraries().some(library => library.libraryID === libraryID)) libraryID = Zotero.Libraries.userLibraryID;
     this.pinned = this.loadPins();
     this.collectionID = Number(this.getPref("collectionID")) || 0;
     NoteExplorer.loadHistory();
     this.setLibrary(libraryID);
+    let launch = this.launch;
+    this.launch = null;
+    if (launch) this.resume(launch);
     this.syncActive();
+  }
+
+  // What the explorer is showing, to be taken up in its tab or in its window.
+  snapshot() {
+    return { query: this.queryText || "", selectedID: this.selectedID ?? null };
+  }
+
+  // The search is typed again at once; the note is opened when the notes have
+  // been read, which onStoreChange() does with `reselect`.
+  resume({ query = "", selectedID = null } = {}) {
+    if (query) {
+      this.input.value = query;
+      this.setQuery(query);
+    }
+    this.reselect = selectedID;
+  }
+
+  // Has the editor hand over what it still holds of the open note, and waits
+  // until Zotero has been told of it; returns at once when it holds nothing.
+  // Done while the editor's frame is whole, and before the note is opened
+  // anywhere else: after a save Zotero's editor goes back to its frame, and
+  // it fails on news of a note it is in the middle of opening.
+  async handOver(limit = 2000) {
+    let id = this.tab ? this.editor?.item?.id : null;
+    if (id == null || this.unsaved(id) == null) return;
+    let told = new Promise(resolve => {
+      let done = false, observer = null;
+      let finish = () => {
+        if (done) return;
+        done = true;
+        Zotero.Notifier.unregisterObserver(observer);
+        resolve();
+      };
+      observer = Zotero.Notifier.registerObserver({ notify: (event, type, ids) => { if (ids.includes(id)) finish(); } }, ["item"], "noteExplorerHandOver");
+      Zotero.Promise.delay(limit).then(finish);
+    });
+    try { this.editor.saveSync(); }
+    catch (error) { Zotero.logError(error); }
+    await told;
+    // What Zotero's editor does once it has saved.
+    await Zotero.Promise.delay(50);
+  }
+
+  // Out of the tab, into a window of its own, with the same search and note.
+  async toWindow() {
+    if (this.detached || !this.tab || this.moving || !NoteExplorer.canWindow) return;
+    this.moving = true;
+    try {
+      let launch = this.snapshot();
+      await this.handOver();
+      if (this.dead || !this.tab || NoteExplorer.out) return;
+      this.setPref("windowOpen", true);
+      try { this.window.Zotero_Tabs.close(this.tab.id); }
+      catch (error) {
+        Zotero.logError(error);
+        this.teardownTab();
+      }
+      // A window that will not open: the explorer goes back where it was.
+      if (!NoteExplorer.openWindow(launch) && !this.dead) {
+        this.setPref("windowOpen", false);
+        this.open({ select: true, launch });
+      }
+    }
+    finally {
+      this.moving = false;
+    }
+  }
+
+  // Back from its window into a tab of the main window.
+  async toTab() {
+    if (!this.detached || this.moving) return;
+    let main = Zotero.getMainWindow(), explorer = main?.ZoteroNoteExplorer;
+    // No main window to go back to: the window stays.
+    if (!explorer || explorer.dead || explorer.detached) return;
+    this.moving = true;
+    try {
+      let launch = this.snapshot();
+      await this.handOver();
+      NoteExplorer.closeWindow();
+      if (explorer.dead || main.closed) return;
+      explorer.open({ select: true, launch });
+      main.focus();
+    }
+    finally {
+      this.moving = false;
+    }
   }
 
   onTabClosed(tab) {
@@ -427,6 +662,8 @@ var NoteExplorer = class NoteExplorer {
     if (this.zoomTimer) this.saveZoom();
     this.marker?.destroy();
     this.marker = null;
+    this.clearPage();
+    this.pageResetItem = null;
     // Zotero removes the tab's content after this returns. The editor can only
     // hand over unsaved text, and shut down cleanly, while its frame is alive.
     try { this.editor?.destroy(); }
@@ -572,7 +809,7 @@ var NoteExplorer = class NoteExplorer {
 
   build() {
     let root = this.root = this.el("div", {
-      id: "znx-root", "data-layout": this.layout, "data-previews": String(this.previews), "data-note": "none"
+      id: "znx-root", "data-layout": this.layout, "data-previews": String(this.previews), "data-dates": String(this.dates), "data-note": "none"
     });
     this.input = this.el("input", {
       class: "znx-query", type: "text", placeholder: this.t("placeholder"), "aria-label": this.t("placeholder"),
@@ -640,6 +877,10 @@ var NoteExplorer = class NoteExplorer {
     this.applySize();
     this.applyListZoom();
     this.applyNoteZoom();
+    this.applyPage();
+    // The editor's frame makes its document anew when it reloads, and the
+    // page's style sheet goes with the old one.
+    this.editor.addEventListener("load", () => this.applyPage(), true);
 
     this.input.addEventListener("input", () => {
       this.setQuery(this.input.value);
@@ -835,6 +1076,17 @@ var NoteExplorer = class NoteExplorer {
     });
     this.stamp++;
     this.paint(visible ? this.selectedID : null);
+  }
+
+  // The date of each note, at the end of its line: some lists read better without.
+  setDates(dates) {
+    if (this.dates === dates) return;
+    this.dates = dates;
+    if (this.getPref("dates") !== dates) this.setPref("dates", dates);
+    if (!this.tab) return;
+    this.root.setAttribute("data-dates", String(dates));
+    this.stamp++;
+    this.paint();
   }
 
   // Change something that alters the height of the rows, keeping in place the
@@ -1038,6 +1290,142 @@ var NoteExplorer = class NoteExplorer {
     }
   }
 
+  // The page's style sheet goes in the editor's frame alone: Zotero's other
+  // note editors, and its own "note.css" setting, are left as they are.
+  applyPage() {
+    if (this.dead || !this.tab) return;
+    try {
+      // The frame's document, not its window: the window stays the same one
+      // when the frame loads its page or reloads, and the sheets do not.
+      let page = this.editor?.querySelector("#editor-view")?.contentDocument || null;
+      let css = NotePage.css(this.setting);
+      let uri = css ? "data:text/css;charset=utf-8," + encodeURIComponent(css) : null;
+      // The empty pane, shown when no note is, takes the page's colours too.
+      let pair = NotePage.pair(this.setting.theme);
+      for (let [name, value] of [["--znx-page-background", pair?.background], ["--znx-page-foreground", pair?.foreground]]) {
+        if (value) this.root.style.setProperty(name, value);
+        else this.root.style.removeProperty(name);
+      }
+      if (pair) this.root.setAttribute("data-page", NotePage.dark(pair) ? "dark" : "light");
+      else this.root.removeAttribute("data-page");
+      // The tags, collections and related items under the note: a rule of the explorer's sheet hides them.
+      if (this.setting.footer) this.root.removeAttribute("data-footer");
+      else this.root.setAttribute("data-footer", "hidden");
+      if (this.pageSheet && this.pageSheet.doc === page && this.pageSheet.uri === uri) return;
+      this.clearPage();
+      if (!page?.defaultView || !uri) return;
+      let utils = page.defaultView.windowUtils;
+      utils.loadSheetUsingURIString(uri, utils.AUTHOR_SHEET);
+      this.pageSheet = { doc: page, uri };
+    }
+    catch (error) {
+      Zotero.logError(error);
+    }
+  }
+
+  clearPage() {
+    let sheet = this.pageSheet;
+    this.pageSheet = null;
+    if (!sheet) return;
+    try {
+      let utils = sheet.doc.defaultView.windowUtils;
+      utils.removeSheetUsingURIString(sheet.uri, utils.AUTHOR_SHEET);
+    }
+    catch {
+      // The frame reloaded or is gone, and the sheet with its document.
+    }
+  }
+
+  setPage(name, value) {
+    value = NotePage.valid(name, value);
+    if (value === undefined || this.setting[name] === value) return;
+    this.setting = { ...this.setting, [name]: value };
+    if (this.getPref(NotePage.pref(name)) !== value) this.setPref(NotePage.pref(name), value);
+    this.applyPage();
+    this.updatePageReset();
+  }
+
+  resetPage() {
+    for (let name of NotePage.ALL) this.setPage(name, NotePage.DEFAULTS[name]);
+  }
+
+  // The families of typefaces the computer has. Asked again after a minute:
+  // a typeface may be installed while Zotero runs.
+  families() {
+    let now = Date.now();
+    if (!this.fontFamilies || now - this.fontFamiliesAt > 60000) {
+      this.fontFamiliesAt = now;
+      try {
+        let { classes, interfaces } = this.window.Components;
+        this.fontFamilies = classes["@mozilla.org/gfx/fontenumerator;1"].createInstance(interfaces.nsIFontEnumerator).EnumerateAllFonts();
+      }
+      catch (error) {
+        Zotero.logError(error);
+        this.fontFamilies = this.fontFamilies || [];
+      }
+    }
+    return this.fontFamilies;
+  }
+
+  // The typefaces to choose from: Zotero's own, then those the computer has, kind by kind.
+  fontMenu() {
+    let menu = this.xul("menu", { label: this.t("page.font") }), popup = this.xul("menupopup");
+    let current = NotePage.fold(this.setting.font);
+    let choice = (name, label) => {
+      let item = this.xul("menuitem", {
+        type: "radio", name: "znx-page-font", label, "data-group": "page", "data-name": "font", "data-value": name, closemenu: "none"
+      });
+      // Each name in its own typeface.
+      if (name) item.style.fontFamily = NotePage.stack(name);
+      if (NotePage.fold(name) === current) item.setAttribute("checked", "true");
+      popup.append(item);
+    };
+    choice("", this.t("page.font.none"));
+    let { groups, other } = NotePage.offered(this.families(), this.setting.font);
+    // One typed in the settings, or no longer among the first of its kind.
+    if (other) choice(other, other);
+    for (let { kind, names } of groups) {
+      popup.append(this.xul("menuseparator"), this.xul("menuitem", { label: this.t("page.font." + kind), disabled: "true", "data-group": "pageFontKind" }));
+      for (let name of names) choice(name, name);
+    }
+    menu.append(popup);
+    return menu;
+  }
+
+  updatePageReset() {
+    if (!this.pageResetItem) return;
+    if (NotePage.changed(this.setting)) this.pageResetItem.removeAttribute("disabled");
+    else this.pageResetItem.setAttribute("disabled", "true");
+  }
+
+  // The settings of the page, each a sub-menu. A choice leaves the menu open,
+  // so that several can be tried with the note in sight.
+  pageMenu() {
+    let menu = this.xul("menu", { label: this.t("page") }), popup = this.xul("menupopup");
+    for (let name of NotePage.NAMES) {
+      let sub = this.xul("menu", { label: this.t("page." + name) }), choices = this.xul("menupopup");
+      for (let value of NotePage.CHOICES[name]) {
+        let item = this.xul("menuitem", {
+          type: "radio", name: "znx-page-" + name, label: this.t(`page.${name}.${value || "none"}`),
+          "data-group": "page", "data-name": name, "data-value": value, closemenu: "none"
+        });
+        if (this.setting[name] === value) item.setAttribute("checked", "true");
+        choices.append(item);
+        if (name === "theme" && !value) choices.append(this.xul("menuseparator"));
+      }
+      sub.append(choices);
+      popup.append(sub);
+      if (name === "theme") popup.append(this.fontMenu());
+    }
+    let footer = this.xul("menuitem", { type: "checkbox", label: this.t("page.footer"), "data-group": "pageFooter", closemenu: "none" });
+    if (this.setting.footer) footer.setAttribute("checked", "true");
+    this.pageResetItem = this.xul("menuitem", { label: this.t("page.reset"), "data-group": "pageReset" });
+    this.updatePageReset();
+    popup.append(this.xul("menuseparator"), footer, this.xul("menuseparator"), this.pageResetItem);
+    menu.append(popup);
+    return menu;
+  }
+
   applySize() {
     this.listPane.style.flexBasis = this.sizes[this.layout] + "px";
   }
@@ -1160,7 +1548,7 @@ var NoteExplorer = class NoteExplorer {
       this.mark(row._excerpt, excerpt.text, excerpt.ranges);
     }
     else if (row._excerpt.firstChild) row._excerpt.textContent = "";
-    row._date.textContent = this.formatDate(this.sort === "added" ? entry.added : entry.modified);
+    row._date.textContent = this.dates ? this.formatDate(this.sort === "added" ? entry.added : entry.modified) : "";
     let parent = entry.parentID != null ? entry.parent || this.t("untitledParent") : "";
     if (parent) {
       this.mark(row._parent, parent, entry.parent && this.shown.terms.length
@@ -1362,6 +1750,7 @@ var NoteExplorer = class NoteExplorer {
       this.editor.viewMode = "library";
       this.editor.item = item;
       this.applyNoteZoom();
+      this.applyPage();
       this.root.setAttribute("data-note", "shown");
       this.marker?.noteChanged();
     }
@@ -1920,8 +2309,12 @@ var NoteExplorer = class NoteExplorer {
     if (id == null) return;
     try {
       if (action === "show") {
-        this.window.Zotero_Tabs.select("zotero-pane");
-        await this.window.ZoteroPane.selectItems(ids);
+        // The library is in the main window, which the explorer may have left.
+        let main = this.detached ? Zotero.getMainWindow() : this.window;
+        if (!main?.ZoteroPane) return;
+        main.Zotero_Tabs.select("zotero-pane");
+        await main.ZoteroPane.selectItems(ids);
+        if (this.detached) main.focus();
       }
       else if (action === "window") await Zotero.Notes.open(id, null, { openInWindow: true });
       else if (action === "pin") await this.togglePin(ids);
@@ -1958,6 +2351,7 @@ var NoteExplorer = class NoteExplorer {
       radio("layout", value, this.t(label), this.layout === value);
     }
     check("previews", this.t("previews"), this.previews);
+    check("dates", this.t("dates"), this.dates);
     menu.append(this.xul("menuseparator"));
     check("children", this.t("children"), this.children);
     let libraries = this.libraries();
@@ -1985,7 +2379,7 @@ var NoteExplorer = class NoteExplorer {
       sub.append(popup);
       menu.append(this.xul("menuseparator"), sub);
     }
-    menu.append(this.xul("menuseparator"));
+    menu.append(this.xul("menuseparator"), this.pageMenu(), this.xul("menuseparator"));
     let exportAll = this.xul("menuitem", { label: this.t("exportListed"), "data-group": "export" });
     if (!this.results.length) exportAll.setAttribute("disabled", "true");
     menu.append(exportAll);
@@ -1996,6 +2390,10 @@ var NoteExplorer = class NoteExplorer {
     });
     if (!zoomed) reset.setAttribute("disabled", "true");
     menu.append(reset);
+    // Out into a window of its own, or back into its tab.
+    if (this.detached || NoteExplorer.canWindow) {
+      menu.append(this.xul("menuseparator"), this.xul("menuitem", { label: this.t(this.detached ? "toTab" : "toWindow"), "data-group": "window" }));
+    }
   }
 
   onOptionsCommand(item) {
@@ -2003,7 +2401,12 @@ var NoteExplorer = class NoteExplorer {
     if (group === "sort" && value !== this.sort) this.setSort(value);
     else if (group === "layout" && value !== this.layout) this.setLayout(value);
     else if (group === "previews") this.setPreviews(!this.previews);
+    else if (group === "dates") this.setDates(!this.dates);
+    else if (group === "window") (this.detached ? this.toTab() : this.toWindow());
     else if (group === "zoom") this.resetZoom();
+    else if (group === "page") this.setPage(item.getAttribute("data-name"), value || "");
+    else if (group === "pageFooter") this.setPage("footer", !this.setting.footer);
+    else if (group === "pageReset") this.resetPage();
     else if (group === "children") this.setChildren(!this.children);
     else if (group === "collection") this.setCollection(value);
     else if (group === "export") this.exportMarkdown(this.results.map(entry => entry.id));

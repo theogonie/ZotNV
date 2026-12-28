@@ -8,6 +8,8 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_FILES = (
     "bootstrap.js",
+    "content/notes.js",
+    "content/notes.xhtml",
     "explorer.css",
     "explorer.js",
     "highlight.js",
@@ -17,6 +19,7 @@ RUNTIME_FILES = (
     "locale/fr-FR/note-explorer.ftl",
     "manifest.json",
     "markdown.js",
+    "page.js",
     "prefs.js",
     "prefs.xhtml",
     "search.js",

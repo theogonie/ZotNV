@@ -257,6 +257,7 @@ class FakeNode {
     this.listeners = [];
     this.style = {
       setProperty(name, value) { this[name] = String(value); },
+      removeProperty(name) { delete this[name]; },
       getPropertyValue(name) { return this[name] ?? ""; }
     };
     this.text = "";
@@ -479,6 +480,11 @@ class FakeEditor extends FakeNode {
     super.focus();
   }
   destroy() { this.destroyed++; }
+  // Zotero's editor hands over what it holds; a test says what follows with onSave.
+  saveSync() {
+    this.saves = (this.saves || 0) + 1;
+    this.onSave?.();
+  }
 }
 
 function createWindow(Zotero) {
@@ -541,12 +547,20 @@ function createWindow(Zotero) {
   };
   let window = {
     document, closed: false,
+    focused: 0,
+    focus() { window.focused++; },
     Zotero_Tabs: tabs,
     ZoteroPane: { selected: [], async selectItems(ids) { this.selected = ids; } },
     setTimeout, clearTimeout,
     requestAnimationFrame: callback => setTimeout(callback, 0),
     cancelAnimationFrame: clearTimeout,
     ResizeObserver: class { observe() {} disconnect() {} },
+    // The families of typefaces the computer lists: none, unless a test gives some.
+    fonts: [],
+    Components: {
+      interfaces: { nsIFontEnumerator: "nsIFontEnumerator" },
+      classes: { "@mozilla.org/gfx/fontenumerator;1": { createInstance: () => ({ EnumerateAllFonts: () => [...window.fonts] }) } }
+    },
     // Kept, so that a test can report a change in the editor's text.
     mutationObservers: [],
     MutationObserver: class {
@@ -556,6 +570,50 @@ function createWindow(Zotero) {
     }
   };
   return window;
+}
+
+// The window the explorer is taken out into: a window of Zotero with a place
+// for the explorer, and neither tabs nor library. Closing it runs what the
+// window's own script runs when it goes.
+function createNotesWindow(Zotero) {
+  let window = createWindow(Zotero);
+  delete window.Zotero_Tabs;
+  delete window.ZoteroPane;
+  let host = new FakeNode(window.document, "vbox");
+  host.setAttribute("id", "znx-host");
+  window.document.documentElement.append(host);
+  window.close = () => {
+    if (window.closed) return;
+    window.closed = true;
+    window.onunload?.();
+  };
+  return window;
+}
+
+// What the plugin asks of the application besides Zotero: questions put to
+// the reader, and windows opened. A window asked for is kept in ww.opened
+// with what was passed to it; a test "loads" it with ww.load().
+function createServices(Zotero, alerts = []) {
+  let Services = {
+    prompt: { confirm: () => true, alert: (window, title, text) => alerts.push(text) },
+    startup: { shuttingDown: false },
+    ww: {
+      opened: [],
+      openWindow(parent, url, name, features, io) {
+        let window = createNotesWindow(Zotero);
+        window.onunload = () => io.wrappedJSObject.unloading(window);
+        Services.ww.opened.push({ window, url, name, features, io });
+        return window;
+      },
+      // The last window asked for has loaded: its script tells the plugin.
+      load() {
+        let { window, io } = Services.ww.opened[Services.ww.opened.length - 1];
+        io.wrappedJSObject.loaded(window);
+        return window;
+      }
+    }
+  };
+  return Services;
 }
 
 // The plugin's scripts, loaded as bootstrap.js loads them.
@@ -577,12 +635,12 @@ function createFiles(Zotero) {
   };
 }
 
-function loadPlugin(Zotero, files = ["strings.js", "search.js", "markdown.js", "store.js", "highlight.js", "explorer.js"]) {
-  let scope = vm.createContext({ Zotero, Services: { prompt: { confirm: () => true, alert: () => {} } }, console, ...createFiles(Zotero) });
+function loadPlugin(Zotero, files = ["strings.js", "search.js", "markdown.js", "store.js", "highlight.js", "page.js", "explorer.js"]) {
+  let scope = vm.createContext({ Zotero, Services: createServices(Zotero), console, ...createFiles(Zotero) });
   for (let file of files) vm.runInContext(fs.readFileSync(path.join(ROOT, file), "utf8"), scope, { filename: file });
   return scope;
 }
 
 const key = (name, init = {}) => ({ type: "keydown", key: name, ...init });
 
-module.exports = { ROOT, sleep, createZotero, createWindow, createFiles, loadPlugin, key, FakeNode };
+module.exports = { ROOT, sleep, createZotero, createWindow, createNotesWindow, createServices, createFiles, loadPlugin, key, FakeNode };

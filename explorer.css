@@ -370,6 +370,11 @@
   display: none;
 }
 
+/* The dates can be left out of the list. */
+#znx-root[data-dates="false"] .znx-date {
+  display: none;
+}
+
 /* Nothing to set the titles apart from: they need less weight. */
 #znx-root[data-previews="false"] .znx-title:not(.znx-untitled) {
   font-weight: 500;
@@ -439,6 +444,12 @@
   flex-direction: column;
 }
 
+/* The tags, collections and related items that Zotero shows under a note,
+   when the page is asked to do without them. */
+#znx-root[data-footer="hidden"] note-editor.znx-editor #links-container {
+  display: none;
+}
+
 /* Hidden, not removed: the editor's frame keeps its document. */
 #znx-root:is([data-note="none"], [data-note="many"]) note-editor.znx-editor {
   visibility: hidden;
@@ -460,6 +471,18 @@
 #znx-root:is([data-note="none"], [data-note="many"]) .znx-empty {
   display: flex;
 }
+
+/* With colours chosen for the note's page, the pane that stands in for it
+   when no note is shown takes them as well. */
+#znx-root[data-page] .znx-empty {
+  background-color: var(--znx-page-background);
+  color: color-mix(in srgb, var(--znx-page-foreground) 62%, transparent);
+}
+
+#znx-root[data-page] :is(.znx-empty-title, .znx-empty-text) {
+  color: inherit;
+}
+
 
 .znx-empty-title {
   max-width: 520px;

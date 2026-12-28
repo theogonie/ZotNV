@@ -144,6 +144,19 @@ def default_zotero():
     return shutil.which("zotero") or "zotero"
 
 
+# The last messages of Zotero's console that are errors or name the plugin.
+CONSOLE = """
+let lines = Services.console.getMessageArray().map(message => {
+  try {
+    let error = message.QueryInterface(Ci.nsIScriptError);
+    return (error.flags & 1 ? "warning: " : "error: ") + error.errorMessage + " @ " + error.sourceName + ":" + error.lineNumber;
+  }
+  catch { return String(message.message); }
+});
+return lines.filter(line => /^error: |zotnv|note-?explorer/i.test(line)).slice(-25).map(line => line.slice(0, 400));
+"""
+
+
 def remove(root):
     # macOS forbids deleting the folders it creates in a home (Library, Downloads): lift that first.
     if platform.system() == "Darwin":
@@ -230,6 +243,13 @@ def main():
                 failed += not passed
                 print("  %s  %s%s" % ("ok  " if passed else "FAIL", label, "" if passed else "\n        " + detail))
         print("\n%s" % ("All checks passed." if not failed else "%d check(s) failed." % failed))
+        if failed:
+            # What Zotero itself logged, to tell a failing check from a plugin that did not start.
+            logged = evaluate(port, root, constants, CONSOLE, 20)
+            if logged.get("ok") and logged.get("value"):
+                print("\nWhat Zotero logged (errors, and messages that name the plugin):")
+                for line in logged["value"]:
+                    print("  " + line)
     finally:
         try:
             evaluate(port, root, constants, "setTimeout(() => Services.startup.quit(Services.startup.eForceQuit), 200); return true;", 10)

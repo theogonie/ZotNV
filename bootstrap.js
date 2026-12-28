@@ -1,11 +1,30 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* global Zotero, Services, Cc, Ci */
 var scope;
+var chromeHandle = null;
+// Zotero is quitting: the window the explorer was taken out into is closed
+// with the others, and is to come back when Zotero next starts.
+var quitObserver = { observe() { if (scope?.NoteExplorer) scope.NoteExplorer.quitting = true; } };
 
 async function startup({ id, rootURI, version }) {
+  // The window the explorer can be taken out into is a window of Zotero, and
+  // needs an address of the kind Zotero's own windows have. A Zotero that
+  // will not give one keeps the explorer in its tab.
+  try {
+    chromeHandle = Cc["@mozilla.org/addons/addon-manager-startup;1"].getService(Ci.amIAddonManagerStartup)
+      .registerChrome(Services.io.newURI(rootURI + "manifest.json"), [["content", "zotnv", "content/"]]);
+  }
+  catch (error) {
+    chromeHandle = null;
+    Zotero.logError(error);
+  }
   scope = { Zotero, Services, rootURI, version };
-  for (let file of ["strings.js", "search.js", "markdown.js", "store.js", "highlight.js", "explorer.js"]) {
+  for (let file of ["strings.js", "search.js", "markdown.js", "store.js", "highlight.js", "page.js", "explorer.js"]) {
     Services.scriptloader.loadSubScript(rootURI + file, scope);
   }
+  scope.NoteExplorer.home = { rootURI, version, windowed: !!chromeHandle };
+  scope.NoteExplorer.quitting = false;
+  Services.obs.addObserver(quitObserver, "quit-application-granted");
   // Zotero takes the pane away itself when the plugin stops.
   try {
     Zotero.PreferencePanes?.register({
@@ -74,11 +93,20 @@ function shutdown(data, reason) {
   // Zotero is quitting: the windows are going away, and the session it saves
   // on the way out must still be filtered by the explorer.
   if (reason === 2 /* APP_SHUTDOWN */) return;
+  try { Services.obs.removeObserver(quitObserver, "quit-application-granted"); }
+  catch {}
+  // The window the explorer was taken out into goes with the plugin, and
+  // comes back with it, as its tab does.
+  try { scope?.NoteExplorer?.closeWindow(true); }
+  catch (error) { Zotero.logError(error); }
   for (let window of Zotero.getMainWindows()) {
     window.ZoteroNoteExplorer?.destroy();
     delete window.ZoteroNoteExplorer;
   }
+  if (scope?.NoteExplorer) scope.NoteExplorer.home = null;
   scope = null;
+  chromeHandle?.destruct();
+  chromeHandle = null;
 }
 
 function install() {}
