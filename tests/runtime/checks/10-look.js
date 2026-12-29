@@ -41,8 +41,14 @@ same("without colours the bar of a quotation is Zotero's light blue, and the fra
   [style(page("blockquote"), "border-left-color"), style(frame().contentDocument.documentElement, "background-color")], ["rgb(173, 216, 230)", "rgb(255, 255, 255)"]);
 
 // One page after the other: the bar and the marks are made of the page's colours.
-let expected = { paper: ["#8F8C86", "#FDC574"], cream: ["#919174", "#FDC864"], peach: ["#857563", "#F6B358"], grey: ["#7A797E", "#EBB66E"], night: ["#626262", "#71460B"], warmNight: ["#787161", "#7E5418"] };
-let backgrounds = { paper: "#FAF4E8", cream: "#FAFAC8", peach: "#EDD1B0", grey: "#D7D7DB", night: "#121212", warmNight: "#282828" };
+// The six pages of earlier versions, whose marks are what they were, and three of the newer themes.
+let marksBefore = { paper: "#FDC574", cream: "#FDC864", peach: "#F6B358", grey: "#EBB66E", night: "#71460B", warmNight: "#7E5418" };
+let Page = x.Page, tried = [...Object.keys(marksBefore), "solarizedLight", "nord", "forest"];
+let expected = Object.fromEntries(tried.map(name => [name, [Page.rule(Page.theme(name)), Page.mark(Page.theme(name))]]));
+let backgrounds = Object.fromEntries(Page.THEMES.map(theme => [theme.name, theme.background]));
+same("the marks of the six first pages are the colours they were", Object.fromEntries(Object.keys(marksBefore).map(name => [name, expected[name][1]])), marksBefore);
+check("the bar of a quotation is the theme's accent wherever it stands out from the page by 3 to 1",
+  tried.every(name => Page.contrast(expected[name][0], backgrounds[name]) >= 3) && expected.nord[0] === Page.theme("nord").accent, expected);
 await search("balise");
 await show(first);
 let marks = () => { let found = []; frame().contentWindow.CSS.highlights.get("znx-match")?.forEach(range => found.push(range)); return found; };
@@ -53,7 +59,7 @@ for (let [theme, [bar, mark]] of Object.entries(expected)) {
   await sleep(150);
   // A corner of the first marked word, where no letter reaches.
   let range = marks().find(one => one.getBoundingClientRect().top > 60 && one.getBoundingClientRect().bottom < frame().clientHeight - 20), rect = range.getBoundingClientRect(), box = frame().getBoundingClientRect();
-  same(`${theme}: the bar of a quotation, the frame behind the editor and the words looked for take colours made of the page's`,
+  same(`${theme}: the bar of a quotation, the frame behind the editor and the words looked for take colours made of the theme's`,
     [style(page("blockquote"), "border-left-color"), style(frame().contentDocument.documentElement, "background-color"), await pixel(box.left + rect.left + 1, box.top + rect.top + 1)],
     [rgb(bar), rgb(backgrounds[theme]), rgb(mark)]);
 }

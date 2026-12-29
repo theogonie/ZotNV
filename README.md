@@ -138,11 +138,11 @@ Ce réglage est propre à l'explorateur : la taille de police des notes choisie 
 
 Le bouton **Aa**, à droite du champ de recherche, ouvre le panneau « Page de la note » : il règle la page sur laquelle la note se lit et s'écrit. Chaque choix s'applique aussitôt et le panneau reste ouvert, pour en essayer plusieurs avec la note sous les yeux. Il se ferme par Échap, par un clic en dehors de lui ou par un second clic sur le bouton. Le menu ⋯ y mène aussi, par « Page de la note… ».
 
-![Le panneau « Page de la note », ouvert sur une note : couleurs, police, taille du texte, longueur des lignes, marges, interligne, paragraphes, barre de mise en forme](docs/images/explorer-panneau.png)
+![Le panneau « Page de la note », ouvert sur une note dans le thème Sépia : thème, police, taille du texte, longueur des lignes, marges, interligne, paragraphes, barre de mise en forme](docs/images/explorer-panneau.png)
 
 De haut en bas, le panneau montre :
 
-- **Couleurs** : sept pastilles « Aa », chacune aux couleurs de sa page ; celle qui est en vigueur est entourée. Le pointeur posé sur une pastille donne son nom et son contraste ;
+- **Thème** : vingt-huit pastilles « Aa » en quatre rangées, chacune aux couleurs de son thème et soulignée de son accent : celui de Zotero et les thèmes clairs dans les deux premières, les thèmes sombres dans les deux autres. Celle qui est en vigueur est entourée, et son nom s'écrit à côté du titre. Le pointeur posé sur une pastille donne son nom et son contraste ;
 - **Police** : une liste qui défile, chaque nom écrit dans sa police ;
 - **Taille du texte** : − et +, et la taille entre les deux ;
 - **Longueur des lignes**, **Marges**, **Interligne**, **Paragraphes** : une rangée de petits dessins par réglage, du plus serré au plus large. Le pointeur posé sur un dessin donne son nom ;
@@ -150,11 +150,11 @@ De haut en bas, le panneau montre :
 - la case **Marqueurs et liens sous la note** ;
 - **Rétablir la page**, qui revient aux réglages d'origine.
 
-Au clavier, Tab passe d'un réglage au suivant et les flèches changent le choix dans une rangée.
+Au clavier, Tab passe d'un réglage au suivant et les flèches changent le choix dans une rangée ; parmi les thèmes, ↓ et ↑ passent aussi d'une rangée à l'autre.
 
 | Réglage | Choix (en gras, celui d'origine) | Sans l'extension, Zotero donne |
 | --- | --- | --- |
-| Couleurs | **Celles de Zotero**, Papier, Crème, Pêche, Gris, Nuit, Nuit chaude | ses couleurs |
+| Thème | **Celui de Zotero**, ou l'un des vingt-sept thèmes décrits plus bas | ses couleurs |
 | Police | **Celle de Zotero**, ou une police de lecture installée sur l'ordinateur | sa police |
 | Longueur des lignes | Courtes (environ 55 caractères), **Moyennes** (environ 68), Longues (environ 88), Toute la largeur | toute la largeur |
 | Marges | Petites, **Moyennes**, Grandes, Très grandes | moyennes |
@@ -165,36 +165,62 @@ Au clavier, Tab passe d'un réglage au suivant et les flèches changent le choix
 
 Un seul réglage d'origine s'écarte de Zotero : les lignes sont de longueur moyenne, en colonne au milieu du volet, au lieu de courir sur toute sa largeur. Les typographes tiennent 45 à 75 caractères par ligne pour confortables, et 66 pour l'idéal (R. Bringhurst, *The Elements of Typographic Style*). « Toute la largeur » redonne la page de Zotero ; « Rétablir la page » revient aux réglages d'origine.
 
-![La même note sur une page Papier, en lignes moyennes et interligne aéré](docs/images/explorer-page.png)
+![La même note dans le thème Papier, en lignes moyennes et interligne aéré](docs/images/explorer-page.png)
 
-Les six paires de couleurs sont celles que [ZotEpub](https://github.com/theogonie/ZotEpub) propose pour les livres. Chacune dépasse un contraste de 10 pour 1 entre le texte et le fond (les règles d'accessibilité en demandent 7 à leur niveau le plus strict).
+**Thèmes.** Un thème colore tout l'explorateur, et non la seule page de la note : la liste des notes, le champ de recherche, la barre de mise en forme de l'éditeur, le bloc des marqueurs et des liens sous la note et le panneau lui-même prennent ses couleurs (depuis la version 0.7.0 ; auparavant la liste et les barres gardaient le gris de Zotero à côté d'une page de couleur). Vingt-sept thèmes sont proposés, treize clairs et quatorze sombres ; « Celui de Zotero » rend à l'explorateur les couleurs de Zotero.
 
-| Paire | Fond | Texte | D'où elle vient |
-| --- | --- | --- | --- |
-| Papier | `#FAF4E8` | `#121212` | le « sépia » de Readium CSS ; un fond clair mais pas blanc, comme le conseille la British Dyslexia Association |
-| Crème | `#FAFAC8` | `#000000` | la paire lue avec les fixations les plus courtes par des lecteurs dyslexiques (Rello et Baeza-Yates, 2012) |
-| Pêche | `#EDD1B0` | `#000000` | le fond lu le plus vite, parmi dix (Rello et Bigham, 2017) |
-| Gris | `#D7D7DB` | `#15141A` | le gris du mode lecture de Firefox |
-| Nuit | `#121212` | `#E0E0E0` | les couleurs du thème sombre de Material Design |
-| Nuit chaude | `#282828` | `#EBDBB2` | les tons sombres de Gruvbox |
+![Huit des thèmes. À gauche : Papier, Sépia, Solarized clair, Rose. À droite : Nord, Dracula, Ambre, Forêt](docs/images/explorer-themes.png)
 
-![Les six paires : Papier, Crème, Pêche, puis Gris, Nuit, Nuit chaude](docs/images/explorer-page-couleurs.png)
+Un thème tient en trois couleurs : le fond de la page, le texte et un accent. ZotNV en tire les autres :
 
-**Citations et mots cherchés.** Sur une page de couleur, le filet des citations et le surlignage des mots cherchés sont tirés des couleurs de la page.
+- la liste et les barres sont d'un ton voisin de la page, un peu plus soutenu, ou de la couleur que la palette d'origine prévoit pour ses volets ;
+- la note sélectionnée et les liens prennent l'accent, rapproché de la couleur du texte quand il le faut pour qu'un lien se lise sur la page (contraste de 4,5 pour 1 au moins) ;
+- les dates, les extraits et les boutons sont écrits dans la couleur du texte fondue dans le fond, sans descendre sous 4,5 pour 1 ;
+- le filet des citations et le surlignage des mots cherchés sont décrits plus bas.
 
-- Le filet de Zotero est bleu clair (`#ADD8E6`) : presque invisible sur une page claire (contraste de 1,04 pour 1 sur Pêche, 1,4 sur Papier), très vif sur une page sombre (12 pour 1 sur Nuit). ZotNV le remplace par la couleur du texte fondue dans celle du fond, juste assez pour atteindre 3 pour 1, ce que les règles d'accessibilité demandent d'un dessin qui porte un sens.
-- Les mots cherchés sont surlignés d'un orangé fondu dans le fond : il se détache de la page sans la trouer, et le texte y reste aussi lisible (contraste de 10 pour 1 au moins sur les pages claires, 6,2 sur Nuit, 4,8 sur Nuit chaude).
+Dans chaque thème, le texte a un contraste d'au moins 7 pour 1 sur la page, ce que les règles d'accessibilité demandent à leur niveau le plus strict, et d'au moins 6,5 pour 1 sur la liste. Les six pages des versions précédentes (Papier, Crème, Pêche, Gris, Nuit, Nuit chaude) gardent leurs couleurs, celles que [ZotEpub](https://github.com/theogonie/ZotEpub) propose pour les livres : un réglage déjà fait reste donc en vigueur, et s'étend à la liste.
 
-| Paire | Filet des citations | Mots cherchés |
-| --- | --- | --- |
-| Papier | `#8F8C86` | `#FDC574` |
-| Crème | `#919174` | `#FDC864` |
-| Pêche | `#857563` | `#F6B358` |
-| Gris | `#7A797E` | `#EBB66E` |
-| Nuit | `#626262` | `#71460B` |
-| Nuit chaude | `#787161` | `#7E5418` |
+| Thème | Fond | Texte | Accent | Contraste | D'où il vient |
+| --- | --- | --- | --- | --- | --- |
+| Blanc | `#FFFFFF` | `#1A1A1A` | `#4072E5` | 17,4 | le blanc de Zotero, sous un texte un peu adouci ; l'accent est le bleu de Zotero |
+| Papier | `#FAF4E8` | `#121212` | `#A8502A` | 17,1 | le « sépia » de Readium CSS ; un fond clair mais pas blanc, comme le conseille la British Dyslexia Association |
+| Sépia | `#F4ECD8` | `#5B4636` | `#8A5A2B` | 7,5 | le sépia du mode lecture de Firefox |
+| Crème | `#FAFAC8` | `#000000` | `#7A6A00` | 19,6 | la paire lue avec les fixations les plus courtes par des lecteurs dyslexiques (Rello et Baeza-Yates, 2012) |
+| Pêche | `#EDD1B0` | `#000000` | `#9A4A1F` | 14,3 | le fond lu le plus vite, parmi dix (Rello et Bigham, 2017) |
+| Gris | `#D7D7DB` | `#15141A` | `#4A5A8C` | 12,8 | le gris du mode lecture de Firefox |
+| Sauge | `#E8EFE3` | `#1D2A1E` | `#3F7A4E` | 12,8 | propre à ZotNV : un papier teinté de vert |
+| Rose | `#F7E9EA` | `#2D1F23` | `#B4476A` | 13,4 | propre à ZotNV : un rose pâle |
+| Aube | `#FAF4ED` | `#4B4768` | `#286983` | 8 | Rosé Pine Dawn, avec un texte plus foncé pour le contraste |
+| Solarized clair | `#FDF6E3` | `#073642` | `#268BD2` | 12,1 | Solarized Light, avec un texte plus foncé (le ton « base02 » de la palette) |
+| Gruvbox clair | `#FBF1C7` | `#3C3836` | `#AF3A03` | 10,2 | Gruvbox, dans sa version claire |
+| Nord clair | `#ECEFF4` | `#2E3440` | `#5E81AC` | 10,8 | Nord : les tons « Snow Storm » en fond, « Polar Night » en texte |
+| Latte | `#EFF1F5` | `#4C4F69` | `#8839EF` | 7,1 | Catppuccin Latte |
+| ***Thèmes sombres*** | | | | | |
+| Nuit | `#121212` | `#E0E0E0` | `#8AB4F8` | 14,2 | les couleurs du thème sombre de Material Design |
+| Noir | `#000000` | `#D4D4D4` | `#0A84FF` | 14,2 | propre à ZotNV : un noir pur, pour les écrans OLED |
+| Ardoise | `#282C34` | `#D7DAE0` | `#61AFEF` | 10 | One Dark, le thème de l'éditeur Atom, avec un texte plus clair |
+| Café | `#2A211C` | `#E8D8C3` | `#D19A66` | 11,3 | propre à ZotNV : un brun sombre sous un texte crème |
+| Ambre | `#1B1610` | `#F5C987` | `#FFB000` | 11,6 | propre à ZotNV : l'ambre des anciens écrans monochromes |
+| Nuit chaude | `#282828` | `#EBDBB2` | `#FABD2F` | 10,7 | Gruvbox, dans sa version sombre |
+| Prune | `#2B1F2E` | `#EADFEA` | `#D48CB3` | 12,1 | propre à ZotNV : un prune sombre |
+| Nord | `#2E3440` | `#D8DEE9` | `#88C0D0` | 9,2 | Nord |
+| Solarized sombre | `#002B36` | `#EEE8D5` | `#2AA198` | 12,3 | Solarized Dark, avec un texte plus clair (le ton « base2 » de la palette) |
+| Dracula | `#282A36` | `#F8F8F2` | `#BD93F9` | 13,4 | Dracula |
+| Tokyo Night | `#1A1B26` | `#C0CAF5` | `#7AA2F7` | 10,6 | Tokyo Night |
+| Mocha | `#1E1E2E` | `#CDD6F4` | `#CBA6F7` | 11,3 | Catppuccin Mocha |
+| Rosé Pine | `#191724` | `#E0DEF4` | `#EBBCBA` | 13,4 | Rosé Pine |
+| Forêt | `#2D353B` | `#D3C6AA` | `#A7C080` | 7,4 | Everforest, dans sa version sombre |
 
-Avec « Celles de Zotero », le filet et le surlignage restent ceux d'origine. Le surlignage que vous posez vous-même dans une note avec l'outil de Zotero n'est pas changé : il fait partie de la note, et sa couleur, à demi transparente, se mêle déjà à celle de la page.
+Les palettes Solarized (Ethan Schoonover), Gruvbox (Pavel Pertsev), Nord (Arctic Ice Studio et Sven Greb), Dracula (Zeno Rocha et l'équipe Dracula), Catppuccin, Rosé Pine, Tokyo Night (enkia), Everforest (sainnhe) et One Dark (GitHub) sont publiées par leurs auteurs sous licence MIT. ZotNV n'en reprend que des couleurs, parfois retouchées pour le contraste comme l'indique le tableau ; il n'est lié à aucun de ces projets.
+
+![Le thème Nord : la liste, les barres, la page et le bloc sous la note dans les mêmes tons](docs/images/explorer-theme-nord.png)
+
+**Citations et mots cherchés.** Dans un thème, le filet des citations et le surlignage des mots cherchés sont tirés de ses couleurs.
+
+- Le filet de Zotero est bleu clair (`#ADD8E6`) : presque invisible sur une page claire (contraste de 1,04 pour 1 sur Pêche, 1,4 sur Papier), très vif sur une page sombre (12 pour 1 sur Nuit). ZotNV le dessine dans l'accent du thème, assombri ou éclairci quand il le faut pour atteindre 3 pour 1, ce que les règles d'accessibilité demandent d'un dessin qui porte un sens.
+- Les mots cherchés sont surlignés d'un orangé fondu dans le fond : il se détache de la page sans la trouer, et le texte y reste lisible (contraste de 5 pour 1 au moins sur les thèmes clairs, de 4,5 pour 1 au moins sur les sombres). Dans la liste, les mots cherchés portent le même orangé.
+
+Avec « Celui de Zotero », le filet et le surlignage restent ceux d'origine. Le surlignage que vous posez vous-même dans une note avec l'outil de Zotero n'est pas changé : il fait partie de la note, et sa couleur, à demi transparente, se mêle déjà à celle de la page.
 
 D'une note à l'autre, rien ne clignote. Zotero reconstruit son éditeur à chaque changement de note, et pendant cet instant il ne dessine rien : la note précédente reste donc à l'écran jusqu'à ce que la suivante soit dessinée (depuis la version 0.6.0 ; auparavant le volet se vidait un instant). Derrière, le fond de l'éditeur est celui de la page, et non du blanc.
 
@@ -206,7 +232,7 @@ D'une note à l'autre, rien ne clignote. Zotero reconstruit son éditeur à chaq
 
 **Marqueurs et liens sous la note.** Décochée, cette case retire le bloc que Zotero place sous la note (marqueurs, bibliothèques et collections, connexes), et la note occupe toute la hauteur du volet. Rien n'est retiré de la note : ses marqueurs reviennent en recochant la case, et restent visibles dans la bibliothèque de Zotero.
 
-![Une note dans une police à empattements, sur une page Papier, sans le bloc des marqueurs et des liens](docs/images/explorer-page-police.png)
+![Une note dans une police à empattements, dans le thème Papier, sans le bloc des marqueurs et des liens](docs/images/explorer-page-police.png)
 
 **Barre de mise en forme.** La barre d'outils que l'éditeur de Zotero place au-dessus de la note (styles, couleurs, liens, recherche) s'affiche selon l'un de ces trois choix :
 
@@ -220,11 +246,9 @@ Sans la barre, les raccourcis de Zotero fonctionnent comme avant : ⌘B pour le 
 
 Ces réglages ne valent que pour la note ouverte dans l'explorateur. Les notes ouvertes ailleurs dans Zotero gardent leur page et leur barre, et le contenu des notes ne change pas : rien n'est écrit dans la note. Agrandir le texte élargit la colonne d'autant.
 
-![La paire Nuit chaude, dans le thème sombre de Zotero](docs/images/explorer-page-nuit.png)
+Le panneau prend les couleurs du thème choisi ; sans thème, il suit celui de Zotero, clair ou sombre.
 
-Le panneau suit le thème de Zotero, clair ou sombre.
-
-![Le panneau « Page de la note » dans le thème sombre de Zotero, sur une page Nuit chaude](docs/images/explorer-panneau-sombre.png)
+![Le panneau « Page de la note » dans le thème Dracula](docs/images/explorer-panneau-sombre.png)
 
 ### Options d'affichage
 
@@ -232,7 +256,7 @@ Le bouton ⋯ propose aussi :
 
 - le tri par date de modification, par date de création ou par titre ;
 - la disposition, liste à gauche ou liste en haut ;
-- « Page de la note… », qui ouvre le même panneau que le bouton Aa : couleurs, police, taille du texte, longueur des lignes, marges, espacements, barre de mise en forme, et le bloc des marqueurs et des liens sous la note (voir [Page de la note](#page-de-la-note)) ;
+- « Page de la note… », qui ouvre le même panneau que le bouton Aa : thème, police, taille du texte, longueur des lignes, marges, espacements, barre de mise en forme, et le bloc des marqueurs et des liens sous la note (voir [Page de la note](#page-de-la-note)) ;
 - « Afficher les extraits » : décoché, la liste ne montre plus que les titres et les dates, comme la barre latérale de nvALT. La recherche porte toujours sur le texte ;
 - « Afficher les dates » : décoché, la liste ne montre plus de date. Avec les extraits masqués aussi, il ne reste que les titres ;
 - « Sortir dans une fenêtre » (voir [Fenêtre à part](#fenêtre-à-part)) ;
@@ -242,11 +266,11 @@ La séparation entre la liste et l'éditeur se déplace à la souris.
 
 ![Liste de titres seuls, extraits masqués, avec deux notes épinglées en tête](docs/images/explorer-titres.png)
 
-![Titres seuls, sans extraits ni dates, sur une page Papier](docs/images/explorer-sans-dates.png)
+![Titres seuls, sans extraits ni dates, dans le thème Papier](docs/images/explorer-sans-dates.png)
 
 ![Disposition « liste en haut »](docs/images/explorer-liste-en-haut.png)
 
-L'explorateur suit le thème clair ou sombre de Zotero.
+Sans thème choisi dans le panneau, l'explorateur suit le thème clair ou sombre de Zotero.
 
 ![L'explorateur en thème sombre](docs/images/explorer-sombre.png)
 
@@ -254,7 +278,7 @@ L'explorateur suit le thème clair ou sombre de Zotero.
 
 Le menu ⋯ → « Sortir dans une fenêtre » déplace l'explorateur de son onglet dans une fenêtre de Zotero à lui, à placer sur un autre écran ou à côté de la bibliothèque. « Remettre dans un onglet », au même endroit du menu, fait l'inverse.
 
-![L'explorateur dans sa fenêtre, sur une page Pêche : la recherche « phare » surligne ses mots dans la couleur de la page, et le filet de la citation en reprend le ton](docs/images/explorer-fenetre.png)
+![L'explorateur dans sa fenêtre, dans le thème Pêche : la recherche « phare » surligne ses mots dans la couleur de la page, et le filet de la citation prend l'accent du thème](docs/images/explorer-fenetre.png)
 
 - **Ce qui suit** : la recherche en cours, la note ouverte, et ce qui venait d'y être tapé, enregistré avant le déplacement. Les réglages sont les mêmes des deux côtés.
 - **Une seule fenêtre** : l'explorateur est soit dans son onglet, soit dans sa fenêtre. Tant que la fenêtre existe, le bouton de la barre d'onglets, l'entrée du menu Outils et le raccourci la ramènent au premier plan au lieu d'ouvrir un onglet.
@@ -323,7 +347,7 @@ Seuls les paragraphes de texte simple sont convertis ; ce qui est déjà mis en 
 - Un lien `[[…]]` désigne une note par son titre : renommer la note ne met pas à jour les liens qui la citent.
 - L'export et « Copier en Markdown » ne reprennent ni les images enregistrées dans Zotero ni les marqueurs ; une citation de document est copiée sous forme de texte.
 - Sans marqueur d'épingle indiqué dans les préférences, les épingles ne sont pas synchronisées.
-- Les couleurs de la page s'arrêtent au texte de la note : la barre de mise en forme de l'éditeur et les volets placés sous la note gardent celles de Zotero. Une paire sombre va donc mieux avec le thème sombre de Zotero. Les longueurs de ligne annoncées ont été mesurées avec la police d'origine de Zotero et un texte français ; une autre police les décale, et une police à chasse fixe donne des lignes moyennes de 50 caractères.
+- Un thème s'arrête à l'explorateur : la barre d'onglets et le reste de la fenêtre de Zotero, les menus (menu ⋯, clic droit sur une note), la barre de titre de la fenêtre à part et la case à cocher du panneau gardent les couleurs de Zotero ou du système. Un thème sombre va donc mieux avec le thème sombre de Zotero. Les longueurs de ligne annoncées ont été mesurées avec la police d'origine de Zotero et un texte français ; une autre police les décale, et une police à chasse fixe donne des lignes moyennes de 50 caractères.
 - Une police choisie puis désinstallée laisse le texte dans une police du même genre ; un caractère qu'elle n'a pas est dessiné de la même façon.
 - La fenêtre à part a ses menus Fichier, Édition et Fenêtre, ceux des fenêtres de note de Zotero ; elle n'a ni la barre d'onglets ni le menu Outils de la fenêtre principale.
 - Testé avec Zotero 10.0.11 et Zotero 11.0 sous macOS, en français et en anglais. Windows, Linux et les autres versions de Zotero n'ont pas été essayés ; Zotero 9 refuse d'installer l'extension.
@@ -356,7 +380,7 @@ Le lanceur n'a été essayé que sous macOS. C'est le moyen le plus rapide de sa
 | `content/notes.xhtml`, `content/notes.js` | la fenêtre à part : une fenêtre de Zotero vide, avec ses menus, où l'explorateur s'installe |
 | `search.js` | recherche, filtres, orthographes proches, classement, extraits et surlignage |
 | `highlight.js` | surlignage et liens dans la note ouverte |
-| `page.js` | page de la note ouverte : paires de couleurs, polices, longueur des lignes, marges, espacements, barre de mise en forme, bloc sous la note |
+| `page.js` | page de la note ouverte : thèmes et couleurs qui en sont tirées, polices, longueur des lignes, marges, espacements, barre de mise en forme, bloc sous la note |
 | `panel.js` | le panneau « Page de la note » : ses pastilles, sa liste de polices, ses rangées de dessins, son clavier |
 | `markdown.js` | copie d'une note en Markdown, conversion du Markdown en texte mis en forme |
 | `store.js` | copie en mémoire des notes, tenue à jour par les notifications de Zotero |

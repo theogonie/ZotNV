@@ -8,29 +8,87 @@
    Zotero's note editor. */
 
 var NotePage = {
-  // Background and text colours that go together: the six pairs ZotEpub offers
-  // for books, each with where it comes from.
-  PAIRS: Object.freeze([
+  // The themes: the colours of the page a note is set on, and through them
+  // those of the whole explorer (the list, the bars, the editor's toolbar).
+  // background and foreground: the page and its text. accent: what a link,
+  // the bar of a quotation and the selected note are drawn from. side: the
+  // background of the list, when the palette a theme comes from has one;
+  // otherwise it is worked out from the page (see palette()).
+  // The order is that of the panel, seven to a row: light pages in plain
+  // tints, light pages from well-known palettes, then the same for dark ones.
+  // The names of the first themes of version 0.5 are kept as they were stored.
+  THEMES: Object.freeze([
+    // ---- Light, plain tints -------------------------------------------------
+    // White, whatever Zotero's own theme is: for whom Zotero is dark and
+    // notes are not. The accent is Zotero's blue.
+    { name: "white", background: "#FFFFFF", foreground: "#1A1A1A", accent: "#4072E5" },
     // An off-white, warm, with text nearly black: the "sepia" of Readium CSS.
     // It follows the British Dyslexia Association's style guide, "dark
     // coloured text on a light (not white) background".
-    Object.freeze({ name: "paper", background: "#FAF4E8", foreground: "#121212" }),
+    { name: "paper", background: "#FAF4E8", foreground: "#121212", accent: "#A8502A" },
+    // Brown on a light sepia: the "sepia" of Firefox's Reader View.
+    { name: "sepia", background: "#F4ECD8", foreground: "#5B4636", accent: "#8A5A2B" },
     // Black on cream: the pair read with the shortest fixations by readers
     // with dyslexia, and the second shortest by the others, in an
     // eye-tracking study of eight pairs (Rello and Baeza-Yates, 2012).
-    Object.freeze({ name: "cream", background: "#FAFAC8", foreground: "#000000" }),
+    { name: "cream", background: "#FAFAC8", foreground: "#000000", accent: "#7A6A00" },
     // Black on peach: the background read fastest, of ten, by readers with
     // and without dyslexia (Rello and Bigham, 2017). White was not among them.
-    Object.freeze({ name: "peach", background: "#EDD1B0", foreground: "#000000" }),
+    { name: "peach", background: "#EDD1B0", foreground: "#000000", accent: "#9A4A1F" },
     // A light grey with no tint, for whom white is too bright: the "gray"
     // of Firefox's Reader View.
-    Object.freeze({ name: "grey", background: "#D7D7DB", foreground: "#15141A" }),
+    { name: "grey", background: "#D7D7DB", foreground: "#15141A", accent: "#4A5A8C" },
+    // ---- Light, from palettes ------------------------------------------------
+    // Two tinted pages of the explorer's own, green and pink.
+    { name: "sage", background: "#E8EFE3", foreground: "#1D2A1E", accent: "#3F7A4E" },
+    { name: "blush", background: "#F7E9EA", foreground: "#2D1F23", accent: "#B4476A" },
+    // After Rosé Pine Dawn (its base, overlay and pine): the text is darker
+    // than the palette's, which stands out from the page by 6.7 to 1 only.
+    { name: "dawn", background: "#FAF4ED", foreground: "#4B4768", accent: "#286983", side: "#F2E9E1" },
+    // Solarized, light: base3 and base2, with base02 for the text (the body
+    // text the palette suggests, base00, stands out by 4.1 to 1), and blue.
+    { name: "solarizedLight", background: "#FDF6E3", foreground: "#073642", accent: "#268BD2", side: "#EEE8D5" },
+    // Gruvbox, light: light0 and light1, dark1 for the text, the faded orange.
+    { name: "gruvboxLight", background: "#FBF1C7", foreground: "#3C3836", accent: "#AF3A03", side: "#EBDBB2" },
+    // Nord, light: the "Snow Storm" for the page, nord0 for the text, nord10.
+    { name: "nordLight", background: "#ECEFF4", foreground: "#2E3440", accent: "#5E81AC", side: "#E5E9F0" },
+    // Catppuccin Latte: base, mantle, text and mauve.
+    { name: "latte", background: "#EFF1F5", foreground: "#4C4F69", accent: "#8839EF", side: "#E6E9EF" },
+    // ---- Dark, plain tints ---------------------------------------------------
     // A very dark grey and a light grey, neither black nor white: what
     // Material Design sets for a dark theme (its surface, and white at 87 %).
-    Object.freeze({ name: "night", background: "#121212", foreground: "#E0E0E0" }),
-    // A dark theme in warm tones: the dark colours of Gruvbox.
-    Object.freeze({ name: "warmNight", background: "#282828", foreground: "#EBDBB2" })
-  ]),
+    { name: "night", background: "#121212", foreground: "#E0E0E0", accent: "#8AB4F8" },
+    // Black, for screens whose black pixels are switched off.
+    { name: "black", background: "#000000", foreground: "#D4D4D4", accent: "#0A84FF" },
+    // A blue-grey: the background and the blue of Atom's One Dark, with a lighter text.
+    { name: "slate", background: "#282C34", foreground: "#D7DAE0", accent: "#61AFEF", side: "#21252B" },
+    // Three warm or tinted dark pages of the explorer's own: brown, the
+    // amber of old monitors, and purple.
+    { name: "coffee", background: "#2A211C", foreground: "#E8D8C3", accent: "#D19A66" },
+    { name: "amber", background: "#1B1610", foreground: "#F5C987", accent: "#FFB000" },
+    // A dark theme in warm tones: the dark colours of Gruvbox (dark0, light1,
+    // dark0_hard for the list, the bright yellow).
+    { name: "warmNight", background: "#282828", foreground: "#EBDBB2", accent: "#FABD2F", side: "#1D2021" },
+    { name: "plum", background: "#2B1F2E", foreground: "#EADFEA", accent: "#D48CB3" },
+    // ---- Dark, from palettes -------------------------------------------------
+    // Nord: nord0, nord1, nord4 and nord8.
+    { name: "nord", background: "#2E3440", foreground: "#D8DEE9", accent: "#88C0D0", side: "#3B4252" },
+    // Solarized, dark: base03 and base02, with base2 for the text (base0,
+    // which the palette suggests, stands out by 4.7 to 1), and cyan.
+    { name: "solarizedDark", background: "#002B36", foreground: "#EEE8D5", accent: "#2AA198", side: "#073642" },
+    // Dracula: background, foreground and purple.
+    { name: "dracula", background: "#282A36", foreground: "#F8F8F2", accent: "#BD93F9", side: "#21222C" },
+    // Tokyo Night: bg, bg_dark, fg and blue.
+    { name: "tokyoNight", background: "#1A1B26", foreground: "#C0CAF5", accent: "#7AA2F7", side: "#16161E" },
+    // Catppuccin Mocha: base, mantle, text and mauve.
+    { name: "mocha", background: "#1E1E2E", foreground: "#CDD6F4", accent: "#CBA6F7", side: "#181825" },
+    // Rosé Pine: base, surface, text and rose.
+    { name: "rosePine", background: "#191724", foreground: "#E0DEF4", accent: "#EBBCBA", side: "#1F1D2E" },
+    // Everforest, dark: bg0, bg_dim, fg and green.
+    { name: "forest", background: "#2D353B", foreground: "#D3C6AA", accent: "#A7C080", side: "#232A2E" }
+  ].map(theme => Object.freeze(theme))),
+  // How many themes the panel puts on a row.
+  ROW: 7,
 
   // What can be chosen, in the order of the panel. No theme, the "medium" and
   // "normal" of the rest, and a toolbar that is "shown", are what Zotero's
@@ -38,7 +96,8 @@ var NotePage = {
   // for bold, colours, links and the like: always there ("shown"), only while
   // text is selected ("selection"), or never ("hidden").
   CHOICES: Object.freeze({
-    theme: Object.freeze(["", "paper", "cream", "peach", "grey", "night", "warmNight"]),
+    // "" is Zotero's own page; the themes are added under this object, from THEMES.
+    theme: Object.freeze([""]),
     width: Object.freeze(["narrow", "medium", "wide", "full"]),
     margins: Object.freeze(["small", "medium", "large", "larger"]),
     line: Object.freeze(["tight", "normal", "loose", "looser"]),
@@ -201,9 +260,9 @@ var NotePage = {
     return { groups, other: listed ? "" : this.cleanFont(current) };
   },
 
-  // The pair of colours of that name, or null.
-  pair(name) {
-    return this.PAIRS.find(pair => pair.name === name) ?? null;
+  // The theme of that name, or null.
+  theme(name) {
+    return this.THEMES.find(theme => theme.name === name) ?? null;
   },
 
   // How light a colour is, as the accessibility guidelines count it.
@@ -219,9 +278,9 @@ var NotePage = {
     return (light + 0.05) / (dark + 0.05);
   },
 
-  // Whether a pair is light text on a dark background.
-  dark(pair) {
-    return this.luminance(pair.background) < this.luminance(pair.foreground);
+  // Whether a theme is light text on a dark background.
+  dark(theme) {
+    return this.luminance(theme.background) < this.luminance(theme.foreground);
   },
 
   // Two colours mixed, the first for that share of the whole: "#RRGGBB".
@@ -231,25 +290,110 @@ var NotePage = {
     return "#" + first.map((part, at) => Math.round(part * share + second[at] * (1 - share)).toString(16).padStart(2, "0")).join("").toUpperCase();
   },
 
-  // The bar beside a quotation: the colour of the text, thinned into the page
-  // until it stands out from it by 3 to 1, which the accessibility guidelines
-  // ask of a drawing that means something. The light blue Zotero draws it in
-  // is all but lost on a tinted page (1.04 to 1 on peach) and glares on a dark one.
-  rule(pair) {
-    for (let share = 1; share <= 100; share++) {
-      let colour = this.mix(pair.foreground, pair.background, share / 100);
-      if (this.contrast(colour, pair.background) >= 3) return colour;
+  // A colour as it is when it can be told from another: itself if it stands
+  // out from "against" by "least" to 1, otherwise worked toward "toward", a
+  // hundredth at a time, until it does.
+  legible(colour, against, toward, least) {
+    for (let share = 100; share >= 0; share--) {
+      let mixed = this.mix(colour, toward, share / 100);
+      if (this.contrast(mixed, against) >= least) return mixed;
     }
-    return pair.foreground;
+    return toward;
+  },
+
+  // The bar beside a quotation: the theme's accent, worked toward the text
+  // until it stands out from the page by 3 to 1, which the accessibility
+  // guidelines ask of a drawing that means something. The light blue Zotero
+  // draws it in is all but lost on a tinted page (1.04 to 1 on peach) and
+  // glares on a dark one.
+  rule(theme) {
+    return this.legible(theme.accent, theme.background, theme.foreground, 3);
   },
 
   // What is laid under the words searched for: an orange worked into the
   // page, so that it is darker than a light page and lighter than a dark one.
   // The yellow used on white is exactly as light as the peach and grey pages.
   MARK: "#FF9500",
-  // That colour for a pair, as "#RRGGBB".
-  mark(pair) {
-    return this.mix(this.MARK, pair.background, this.dark(pair) ? 0.4 : 0.5);
+  // That colour for a theme, as "#RRGGBB": half orange on a light page, two
+  // fifths on a dark one, and less where the text would otherwise stand out
+  // from it by less than 4.5 to 1, what the guidelines ask of text.
+  mark(theme) {
+    let colour = theme.background;
+    for (let share = this.dark(theme) ? 40 : 50; share >= 15; share--) {
+      colour = this.mix(this.MARK, theme.background, share / 100);
+      if (this.contrast(theme.foreground, colour) >= 4.5) break;
+    }
+    return colour;
+  },
+
+  // Every colour of a theme, as "#RRGGBB": those it gives and those worked
+  // out from them.
+  //   page, text: the theme's own.
+  //   side: the background of the list, a shade off the page: darker than a
+  //     light page, lighter than a dark one, unless the theme gives its own.
+  //   bar: the bars (the search field's, the editor's toolbar), between the two.
+  //   line: the lines that part the panes.
+  //   soft: the text that matters less (dates, excerpts, hints): the text
+  //     thinned into the page, but never under 4.5 to 1 on any of the three
+  //     backgrounds.
+  //   link: links, and the background of the selected note, whose text is
+  //     the page's colour: the accent, worked toward the text until 4.5 to 1.
+  //   rule, mark: see rule() and mark().
+  palette(theme) {
+    let page = theme.background, text = theme.foreground, dark = this.dark(theme);
+    let side = theme.side ?? this.mix(text, page, dark ? 0.06 : 0.05);
+    let bar = this.mix(side, page, 0.5);
+    let soft = text;
+    for (let share = 55; share <= 100; share++) {
+      soft = this.mix(text, page, share / 100);
+      if ([page, side, bar].every(back => this.contrast(soft, back) >= 4.5)) break;
+    }
+    return {
+      dark, page, text, side, bar, soft, accent: theme.accent,
+      line: this.mix(text, page, 0.16),
+      link: this.legible(theme.accent, page, text, 4.5),
+      rule: this.rule(theme), mark: this.mark(theme)
+    };
+  },
+
+  // A theme as the custom properties Zotero draws its windows and its note
+  // editor with: [name, value] pairs. The explorer sets them on its root, the
+  // page's sheet on the root of the editor's frame; everything under either
+  // that is drawn with Zotero's properties, the explorer's own parts and
+  // Zotero's alike, then takes the theme's colours. The names are Zotero's, as
+  // found in Zotero 10 and 11 ("--color-…" are the colours, "--material-…"
+  // what they are used for, "--fill-…" the text and its lighter shades): one
+  // that Zotero renamed would simply leave its part in Zotero's colours.
+  variables(theme) {
+    let p = this.palette(theme);
+    let faded = (colour, share) => `color-mix(in srgb,${colour} ${share}%,transparent)`;
+    // A button: lighter than a light page, well off a dark one. A control (the knob of a switch): lighter still.
+    let button = p.dark ? this.mix(p.text, p.page, 0.16) : this.mix("#FFFFFF", p.page, 0.6);
+    let control = p.dark ? this.mix(p.text, p.page, 0.8) : "#FFFFFF";
+    let colours = {
+      background: p.page, background50: faded(p.page, 50), background70: faded(p.page, 70),
+      toolbar: p.bar, sidepane: p.side, tabbar: p.side, menu: p.bar, button, control
+    };
+    let mixes = { quinary: this.mix(p.text, p.page, 0.05), quarternary: this.mix(p.text, p.page, 0.1) };
+    let borders = { border: faded(p.text, 15), border50: faded(p.text, 8), panedivider: p.line };
+    let list = [];
+    for (let [name, value] of Object.entries(colours)) list.push([`--color-${name}`, value], [`--material-${name}`, value]);
+    for (let [name, value] of Object.entries(borders)) list.push([`--color-${name}`, value], [`--material-${name}`, `1px solid ${value}`]);
+    for (let [name, value] of Object.entries(mixes)) list.push([`--color-${name}-on-background`, value], [`--material-mix-${name}`, value]);
+    list.push(
+      ["--color-quarternary-on-sidepane", this.mix(p.text, p.side, 0.1)],
+      ["--material-border-quinary", `1px solid ${faded(p.text, 6)}`], ["--material-border-quarternary", `1px solid ${faded(p.text, 12)}`],
+      ["--fill-primary", p.text], ["--fill-secondary", p.soft], ["--fill-tertiary", faded(p.text, 30)],
+      ["--fill-quarternary", faded(p.text, 12)], ["--fill-quinary", faded(p.text, 6)], ["--fill-senary", faded(p.text, 3)],
+      // The accent: what is selected, the ring round what has the keyboard, the links.
+      ["--color-accent", p.link], ["--color-accent-text", p.page],
+      ["--accent-blue", p.link], ["--accent-blue10", faded(p.link, 10)], ["--accent-blue30", faded(p.link, 30)], ["--accent-blue50", faded(p.link, 50)],
+      ["--color-focus-border", faded(p.link, 70)], ["--color-focus-search", faded(p.link, 70)],
+      ["--color-scrollbar", faded(p.text, 35)], ["--color-scrollbar-hover", faded(p.text, 55)],
+      // What is laid under the words searched for, in the list.
+      ["--accent-highlight", p.mark]
+    );
+    return list;
   },
 
   // The style sheet that sets the editor's page so, or "" when Zotero's own
@@ -260,19 +404,15 @@ var NotePage = {
   // nothing and the page would go back to Zotero's own, without an error.
   css(values) {
     let settings = this.settings(values), rules = [];
-    let core = "#editor-container .editor .editor-core", text = core + " .primary-editor";
+    let core = "#editor-container .editor .editor-core", inner = core + " .primary-editor";
     // room: what is declared on the box around the text. body: on the text itself.
     let room = [], body = [];
-    let pair = this.pair(settings.theme);
-    if (pair) {
-      let { background, foreground } = pair, dark = this.dark(pair);
-      let faded = share => `color-mix(in srgb,${foreground} ${share}%,transparent)`;
-      room.push(`--color-background:${background}!important`, `background-color:${background}!important`,
-        `scrollbar-color:${faded(35)} transparent`);
-      // The editor draws its text, rules and code blocks with these.
-      body.push(`color-scheme:${dark ? "dark" : "light"}!important`, `color:${foreground}!important`, `caret-color:${foreground}`,
-        `--fill-primary:${foreground}!important`, `--fill-secondary:${faded(55)}!important`, `--fill-tertiary:${faded(30)}!important`,
-        `--fill-quarternary:${faded(12)}!important`, `--fill-quinary:${faded(6)}!important`, `--fill-senary:${faded(3)}!important`);
+    let theme = this.theme(settings.theme), colours = theme ? this.palette(theme) : null;
+    if (colours) {
+      let { page, text, dark } = colours;
+      room.push(`--color-background:${page}!important`, `background-color:${page}!important`,
+        `scrollbar-color:color-mix(in srgb,${text} 35%,transparent) transparent`);
+      body.push(`color-scheme:${dark ? "dark" : "light"}!important`, `color:${text}!important`, `caret-color:${text}`);
     }
     // The titles, lists and tables of the note take it from the text; a
     // passage of code keeps the editor's own.
@@ -289,24 +429,30 @@ var NotePage = {
         "min-width:min(100%,var(--editor-max-width))!important", "width:-moz-available!important");
     }
     if (room.length) rules.push(`${core}{${room.join(";")}}`);
-    if (body.length) rules.push(`${text}{${body.join(";")}}`);
-    if (pair) {
-      let { foreground } = pair, dark = this.dark(pair);
-      // A link must stay a link on any of the six backgrounds.
-      rules.push(`${text} a{color:color-mix(in srgb,#4072e5 70%,${foreground})!important}`);
-      rules.push(`${text} .tableWrapper table,${text} .tableWrapper table td,${text} .tableWrapper table th`
-        + `{border-color:color-mix(in srgb,${foreground} 28%,transparent)!important}`);
-      // The bar of a quotation and the words searched for, in colours made of the page's own.
-      rules.push(`${text} blockquote{border-color:${this.rule(pair)}!important}`);
-      rules.push(`::highlight(znx-match){background-color:${this.mark(pair)}!important;color:${foreground}!important}`);
-      // The links between notes, as on a dark or a light page.
-      rules.push(`::highlight(znx-link){color:${dark ? "#7fb0ff" : "#2e6fd9"}!important}`);
-      // Zotero makes its editor anew for each note, and for an instant nothing
-      // covers the frame: what shows then must be the page, not white.
-      rules.push(`:root{background-color:${pair.background}!important}`);
+    if (body.length) rules.push(`${inner}{${body.join(";")}}`);
+    if (colours) {
+      let { page, text, dark, link, rule, mark } = colours;
+      // A link must stay a link on any background: the theme's accent, made easy to read.
+      rules.push(`${inner} a{color:${link}!important}`);
+      rules.push(`${inner} .tableWrapper table,${inner} .tableWrapper table td,${inner} .tableWrapper table th`
+        + `{border-color:color-mix(in srgb,${text} 28%,transparent)!important}`);
+      // The bar of a quotation and the words searched for, in colours made of the theme's own.
+      rules.push(`${inner} blockquote{border-color:${rule}!important}`);
+      rules.push(`::highlight(znx-match){background-color:${mark}!important;color:${text}!important}`);
+      // The links between notes.
+      rules.push(`::highlight(znx-link){color:${link}!important}`);
+      // The rest of the editor, its toolbar, its drop-downs and the bar of
+      // its search, takes the theme through the properties Zotero draws
+      // them with. The background is for the instant when Zotero makes its
+      // editor anew for a note and nothing covers the frame: what shows
+      // then must be the page, not white.
+      let set = this.variables(theme).map(([name, value]) => `${name}:${value}!important`);
+      rules.push(`:root{${set.join(";")};color-scheme:${dark ? "dark" : "light"}!important;background-color:${page}!important}`);
+      // Zotero writes the colour of the toolbar's text as a fixed dark grey.
+      rules.push(`#editor-container .editor .toolbar{color:${text}!important}`);
     }
     if (settings.line !== "normal") {
-      rules.push(`${text} p,${text} ol li,${text} ul li{line-height:${this.LINE[settings.line]}!important}`);
+      rules.push(`${inner} p,${inner} ol li,${inner} ul li{line-height:${this.LINE[settings.line]}!important}`);
     }
     if (settings.paragraphs !== "normal") {
       let space = this.PARAGRAPHS[settings.paragraphs];
@@ -363,3 +509,6 @@ var NotePage = {
     ];
   }
 };
+
+// The themes that can be chosen: Zotero's own page, then every theme.
+NotePage.CHOICES = Object.freeze({ ...NotePage.CHOICES, theme: Object.freeze(["", ...NotePage.THEMES.map(theme => theme.name)]) });

@@ -63,37 +63,48 @@ await until(() => x.panel.open, 3000);
 let panel = x.panel.node;
 same("it opens a panel named after the page, with a name in it for each setting",
   [panel?.getAttribute("role"), panel?.getAttribute("aria-label"), ...[...(panel?.querySelectorAll(".znx-panel-title") ?? [])].map(title => title.textContent)], french
-    ? ["dialog", "Page de la note", "Couleurs", "Police", "Taille du texte", "Longueur des lignes", "Marges", "Interligne", "Paragraphes", "Barre de mise en forme"]
-    : ["dialog", "Note Page", "Colours", "Typeface", "Text Size", "Line Length", "Margins", "Line Spacing", "Paragraphs", "Formatting Toolbar"]);
+    ? ["dialog", "Page de la note", "Thème", "Police", "Taille du texte", "Longueur des lignes", "Marges", "Interligne", "Paragraphes", "Barre de mise en forme"]
+    : ["dialog", "Note Page", "Theme", "Typeface", "Text Size", "Line Length", "Margins", "Line Spacing", "Paragraphs", "Formatting Toolbar"]);
 // The control of one choice of a setting, in the panel.
 let choice = (name, value) => x.panel.node.querySelector(`[data-setting="${name}"] [role="radio"][data-value="${value}"]`);
 let marked = name => [...x.panel.node.querySelectorAll(`[data-setting="${name}"] [aria-checked="true"]`)].map(one => one.getAttribute("data-value"));
-same("the six colour pairs are offered after Zotero's own", [...panel.querySelectorAll('[data-setting="theme"] [role="radio"]')].map(one => one.getAttribute("aria-label")), french
-  ? ["Celles de Zotero", "Papier", "Crème", "Pêche", "Gris", "Nuit", "Nuit chaude"]
-  : ["Zotero's Own", "Paper", "Cream", "Peach", "Grey", "Night", "Warm Night"]);
+same("the themes are offered after Zotero's own: the light ones, then the dark ones", [...panel.querySelectorAll('[data-setting="theme"] [role="radio"]')].map(one => one.getAttribute("aria-label")), french
+  ? ["Celui de Zotero", "Blanc", "Papier", "Sépia", "Crème", "Pêche", "Gris", "Sauge", "Rose", "Aube", "Solarized clair", "Gruvbox clair", "Nord clair", "Latte",
+    "Nuit", "Noir", "Ardoise", "Café", "Ambre", "Nuit chaude", "Prune", "Nord", "Solarized sombre", "Dracula", "Tokyo Night", "Mocha", "Rosé Pine", "Forêt"]
+  : ["Zotero's Own", "White", "Paper", "Sepia", "Cream", "Peach", "Grey", "Sage", "Blush", "Dawn", "Solarized Light", "Gruvbox Light", "Nord Light", "Latte",
+    "Night", "Black", "Slate", "Coffee", "Amber", "Warm Night", "Plum", "Nord", "Solarized Dark", "Dracula", "Tokyo Night", "Mocha", "Rosé Pine", "Forest"]);
 choice("theme", "night").click();
 await sleep(150);
 same("a choice leaves the panel open, and is the one marked in it", [x.panel.open, marked("theme")], [true, ["night"]]);
 same("chosen in the panel, a pair colours the page and its text",
   [style(page(".editor-core"), "background-color"), style(page(".primary-editor > p"), "color"), style(page(".primary-editor h1"), "color"), kept()[0]],
   ["rgb(18, 18, 18)", "rgb(224, 224, 224)", "rgb(224, 224, 224)", "night"]);
-same("the editor's toolbar keeps Zotero's colours", style(page(".toolbar"), "background-color"), toolbar);
+let rgbOf = colour => "rgb(" + [1, 3, 5].map(at => parseInt(colour.slice(at, at + 2), 16)).join(", ") + ")";
+let Page = x.Page, palette = name => Page.palette(Page.theme(name));
+same("the editor's toolbar takes the theme's colours as well: its background, and its text",
+  [style(page(".toolbar"), "background-color"), style(page(".toolbar"), "color"), style(page(".toolbar"), "background-color") === toolbar],
+  [rgbOf(palette("night").bar), "rgb(224, 224, 224)", false]);
 
-// Each pair, as written in the README.
-let pairs = { paper: ["rgb(250, 244, 232)", "rgb(18, 18, 18)"], cream: ["rgb(250, 250, 200)", "rgb(0, 0, 0)"], peach: ["rgb(237, 209, 176)", "rgb(0, 0, 0)"],
+// The six pages of earlier versions, as written in the README; then every theme.
+let first = { paper: ["rgb(250, 244, 232)", "rgb(18, 18, 18)"], cream: ["rgb(250, 250, 200)", "rgb(0, 0, 0)"], peach: ["rgb(237, 209, 176)", "rgb(0, 0, 0)"],
   grey: ["rgb(215, 215, 219)", "rgb(21, 20, 26)"], night: ["rgb(18, 18, 18)", "rgb(224, 224, 224)"], warmNight: ["rgb(40, 40, 40)", "rgb(235, 219, 178)"] };
-let seen = {};
+let pairs = Object.fromEntries(Page.THEMES.map(theme => [theme.name, [rgbOf(theme.background), rgbOf(theme.foreground)]]));
+same("the six pages of earlier versions are what they were", Object.fromEntries(Object.keys(first).map(name => [name, pairs[name]])), first);
+let seen = {}, links = {};
 for (let name of Object.keys(pairs)) {
   x.setPage("theme", name);
-  await sleep(120);
+  await sleep(100);
   seen[name] = [style(page(".editor-core"), "background-color"), style(page(".primary-editor > p"), "color")];
+  links[name] = style(page(".primary-editor a"), "color");
 }
-same("each of the six pairs gives its background and its text colour", seen, pairs);
-same("and the tile of each pair, in the panel, is drawn in those two colours",
+same(`each of the ${Page.THEMES.length} themes gives the page its background and its text colour`, seen, pairs);
+same("and a link the theme's accent, darkened or lightened where it could not be read",
+  links, Object.fromEntries(Page.THEMES.map(theme => [theme.name, rgbOf(Page.palette(theme).link)])));
+same("the tile of each theme, in the panel, is drawn in the two colours of its page",
   Object.fromEntries(Object.keys(pairs).map(name => [name, [win.getComputedStyle(choice("theme", name)).backgroundColor, win.getComputedStyle(choice("theme", name)).color]])), pairs);
-same("the panel stayed open all the while, and marks the pair in force", [x.panel.open, marked("theme")], [true, ["warmNight"]]);
-let link = style(page(".primary-editor a"), "color");
-check("on a dark page a link is light enough to read", /^color\(srgb 0\.4\d+ 0\.5\d+ 0\.8\d+\)$/.test(link), link);
+same("the panel stayed open all the while, and marks the theme in force", [x.panel.open, marked("theme")], [true, [Page.THEMES.at(-1).name]]);
+x.setPage("theme", "warmNight");
+await sleep(120);
 
 // The length of the lines.
 let lengths = {};

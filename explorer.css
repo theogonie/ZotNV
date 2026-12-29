@@ -41,6 +41,23 @@
   font-size: 13px;
 }
 
+/* With a theme chosen in the panel, the script sets Zotero's own custom
+   properties on the root (see NoteExplorer.applyTheme()): everything below
+   is drawn with them and so takes the theme, the list like the page. What a
+   colour alone does not say is said here: whether the native parts (the
+   scroll bars, the caret of the search field) are those of a dark window. */
+#znx-root[data-page="light"] {
+  color-scheme: light;
+}
+
+#znx-root[data-page="dark"] {
+  color-scheme: dark;
+}
+
+#znx-root[data-page] .znx-list {
+  scrollbar-color: var(--color-scrollbar, #c2c2c2) transparent;
+}
+
 /* The bar across the top: the search field, then the "Aa" and ⋯ buttons. */
 .znx-bar {
   flex: none;
@@ -458,8 +475,9 @@
   opacity: .85;
 }
 
+/* On the accent, whose text is light or dark with the theme: a veil of that text's colour. */
 #znx-root:not([data-focus="editor"]) .znx-row.znx-selected mark {
-  background: rgba(255, 255, 255, .3);
+  background: color-mix(in srgb, currentColor 28%, transparent);
 }
 
 /* ---- Splitter and editor -------------------------------------------------- */
@@ -671,7 +689,26 @@
   white-space: nowrap;
 }
 
-/* The colours: seven tiles in a row, each "Aa" in the colours of its page. */
+/* The title of a part with, at its right, what is chosen in it. */
+.znx-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.znx-panel-value {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fill-secondary, #777);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The themes: tiles seven to a row, each "Aa" in the colours of its page
+   over a line in its accent. Two rows of light pages, then two of dark ones,
+   set a little apart. */
 .znx-tiles {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -679,21 +716,30 @@
 }
 
 .znx-panel .znx-tile {
-  height: 32px;
+  height: 28px;
   border: 1px solid color-mix(in srgb, var(--fill-primary, #222) 22%, transparent);
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   text-align: center;
 }
 
-/* Zotero's own page: the colours of Zotero's theme, whatever it is. */
-.znx-panel .znx-tile[data-value=""] {
-  background-color: var(--material-background, #fff);
-  color: var(--fill-primary, #222);
+.znx-panel .znx-tile:not([data-value=""]) {
+  border-bottom-width: 3px;
 }
 
-/* The page in force is ringed: a gap of the panel's colour, then the accent. */
+.znx-panel .znx-tile:nth-child(n+15):nth-child(-n+21) {
+  margin-top: 6px;
+}
+
+/* Zotero's own colours, which are light or dark with Zotero's theme: half
+   of each. The letters are a grey that reads on both. */
+.znx-panel .znx-tile[data-value=""] {
+  background-image: linear-gradient(90deg, #fff 50%, #1e1e1e 50%);
+  color: #8a8a8a;
+}
+
+/* The theme in force is ringed: a gap of the panel's colour, then the accent. */
 .znx-panel .znx-tile[aria-checked="true"] {
   box-shadow: 0 0 0 2px var(--znx-panel-back), 0 0 0 4px var(--znx-accent);
 }

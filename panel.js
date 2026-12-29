@@ -145,14 +145,17 @@ var NotePanel = class NotePanel {
     let title = (key, id) => this.el("div", { class: "znx-panel-title", id, text: this.t(key) });
     let section = (name, content) => this.el("div", { class: "znx-panel-section" }, [title("page." + name, "znx-panel-" + name), content]);
 
-    // The colours: Zotero's own page, then each pair, as "Aa" in the pair's colours.
+    // The themes: Zotero's own colours, then each theme as "Aa" in the colours
+    // of its page, over a line in its accent. NotePage.ROW of them to a row.
     let tiles = this.group("theme", "znx-tiles", NotePage.CHOICES.theme.map(value => {
-      let pair = NotePage.pair(value), name = this.t("page.theme." + (value || "none"));
-      let tile = this.radio("theme", value, { class: "znx-tile", "aria-label": name, title: this.themeTitle(name, pair) }, ["Aa"]);
-      // Zotero's own page takes its colours from Zotero's theme, in the style sheet.
-      if (pair) Object.assign(tile.style, { backgroundColor: pair.background, color: pair.foreground });
+      let theme = NotePage.theme(value), name = this.t("page.theme." + (value || "none"));
+      let tile = this.radio("theme", value, { class: "znx-tile", "aria-label": name, title: this.themeTitle(name, theme) }, ["Aa"]);
+      // Zotero's own takes its look from the style sheet.
+      if (theme) Object.assign(tile.style, { backgroundColor: theme.background, color: theme.foreground, borderBottomColor: theme.accent });
       return tile;
     }));
+    // The name of the theme in force, beside the title: the tiles all read "Aa".
+    this.themeName = this.el("div", { class: "znx-panel-value", "aria-hidden": "true" });
 
     // The typefaces: a list that scrolls, filled by fillFonts().
     this.fontList = this.group("font", "znx-fonts", []);
@@ -197,7 +200,10 @@ var NotePanel = class NotePanel {
 
     // tabindex: a click on the panel itself, between two controls, keeps the keyboard in it.
     let node = this.el("div", { class: "znx-panel", role: "dialog", "aria-label": this.t("page"), tabindex: "-1" }, [
-      section("theme", tiles), section("font", this.fontList), ...rows, section("toolbar", toolbar), footer,
+      this.el("div", { class: "znx-panel-section" }, [
+        this.el("div", { class: "znx-panel-head" }, [title("page.theme", "znx-panel-theme"), this.themeName]), tiles
+      ]),
+      section("font", this.fontList), ...rows, section("toolbar", toolbar), footer,
       this.el("div", { class: "znx-panel-foot" }, [this.reset])
     ]);
     node.addEventListener("keydown", event => this.onKey(event));
@@ -220,11 +226,11 @@ var NotePanel = class NotePanel {
     return button;
   }
 
-  // What a pair of colours is called when the pointer rests on it: its name,
-  // and how far apart its two colours are. Zotero's own page has only a name.
-  themeTitle(name, pair) {
-    if (!pair) return name;
-    let ratio = Math.round(NotePage.contrast(pair.background, pair.foreground) * 10) / 10;
+  // What a theme is called when the pointer rests on it: its name, and how
+  // far apart its page and its text are. Zotero's own has only a name.
+  themeTitle(name, theme) {
+    if (!theme) return name;
+    let ratio = Math.round(NotePage.contrast(theme.background, theme.foreground) * 10) / 10;
     let written;
     try { written = ratio.toLocaleString(Zotero.locale || undefined); }
     catch { written = String(ratio); }
@@ -301,6 +307,7 @@ var NotePanel = class NotePanel {
         radio.setAttribute("tabindex", checked ? "0" : "-1");
       }
     }
+    this.themeName.textContent = this.t("page.theme." + (setting.theme || "none"));
     let size = explorer.zoom.note, limits = explorer.constructor.ZOOM;
     this.zoom.value.textContent = this.t("page.zoom.value", { n: size });
     this.enable(this.zoom.smaller, size > limits.min);
@@ -357,11 +364,14 @@ var NotePanel = class NotePanel {
     let group = target.closest('[role="radiogroup"]'), radios = this.radios(group), at = radios.indexOf(target);
     // Where text runs from right to left, so do the rows.
     let [back, forth] = Zotero.rtl ? ["ArrowRight", "ArrowLeft"] : ["ArrowLeft", "ArrowRight"];
-    let next = key === forth || key === "ArrowDown" ? at + 1
-      : key === back || key === "ArrowUp" ? at - 1
+    // The themes stand in rows: up and down move by a row, and stop at the first and the last.
+    let row = group.getAttribute("data-setting") === "theme" ? NotePage.ROW : 1;
+    let next = key === forth ? at + 1 : key === back ? at - 1
+      : key === "ArrowDown" ? at + row : key === "ArrowUp" ? at - row
         : key === "Home" ? 0 : key === "End" ? radios.length - 1 : null;
     if (next === null) return;
     handled();
+    if (row > 1 && (key === "ArrowDown" || key === "ArrowUp") && (next < 0 || next >= radios.length)) return;
     let radio = radios[(next + radios.length) % radios.length];
     this.explorer.setPage(group.getAttribute("data-setting"), radio.getAttribute("data-value"));
     radio.focus({ focusVisible: true });

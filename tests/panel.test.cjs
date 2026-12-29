@@ -92,7 +92,7 @@ test("the Aa button, left of the ⋯ button, opens the panel under the bar and c
   other.pageButton.dispatchEvent({ type: "click" });
   assert.deepEqual([other.pageButton.getAttribute("title"), other.panel.node.getAttribute("aria-label")], ["Note Page", "Note Page"]);
   assert.deepEqual(other.panel.node.querySelectorAll(".znx-panel-title").map(title => title.textContent),
-    ["Colours", "Typeface", "Text Size", "Line Length", "Margins", "Line Spacing", "Paragraphs", "Formatting Toolbar"]);
+    ["Theme", "Typeface", "Text Size", "Line Length", "Margins", "Line Spacing", "Paragraphs", "Formatting Toolbar"]);
   assert.deepEqual(other.panel.node.querySelector('[data-setting="toolbar"]').querySelectorAll('[role="radio"]').map(one => one.textContent), ["Always", "On Selection", "Hidden"]);
   assert.equal(Zotero.errors.length + english.errors.length, 0);
 });
@@ -205,7 +205,7 @@ test("the panel closes when the explorer leaves for its window or comes back, an
   let there = outside.panel;
   assert.equal(there.open, true);
   assert.equal(there.node.parentNode, outside.body);
-  there.node.querySelector('[data-setting="theme"]').querySelectorAll('[role="radio"]')[1].dispatchEvent({ type: "click" });
+  there.node.querySelector('[data-setting="theme"]').querySelectorAll('[role="radio"]')[2].dispatchEvent({ type: "click" });
   assert.equal(stored("theme"), "paper");
   await outside.toTab();
   assert.deepEqual([there.open, outside.dead, !!explorer.tab], [false, true, true]);
@@ -214,29 +214,45 @@ test("the panel closes when the explorer leaves for its window or comes back, an
   assert.equal(Zotero.errors.length, 0);
 });
 
-test("the seven pages are tiles in their own colours, named, with how far apart their colours are", async () => {
-  let { Zotero, explorer, radios, radio, chosen, stored, click, sheets } = await opened();
-  let tiles = radios("theme");
-  assert.deepEqual(tiles.map(tile => tile.getAttribute("data-value")), ["", "paper", "cream", "peach", "grey", "night", "warmNight"]);
+test("the themes are tiles in their own colours, named, with how far apart their colours are", async () => {
+  let { Zotero, explorer, panel, radios, radio, chosen, stored, click, sheets } = await opened();
+  let tiles = radios("theme"), themes = NotePage.THEMES;
+  assert.deepEqual(tiles.map(tile => tile.getAttribute("data-value")), ["", ...themes.map(theme => theme.name)]);
+  assert.equal(tiles.length, 4 * NotePage.ROW, "four full rows");
   assert.ok(tiles.every(tile => tile.textContent === "Aa" && tile.classList.contains("znx-tile")));
-  assert.deepEqual(tiles.map(tile => tile.getAttribute("aria-label")), ["Celles de Zotero", "Papier", "Crème", "Pêche", "Gris", "Nuit", "Nuit chaude"]);
-  assert.deepEqual(tiles.map(tile => tile.getAttribute("title")), [
-    "Celles de Zotero", "Papier (contraste de 17,1 pour 1)", "Crème (contraste de 19,6 pour 1)", "Pêche (contraste de 14,3 pour 1)",
+  let labels = tiles.map(tile => tile.getAttribute("aria-label"));
+  assert.deepEqual(labels.slice(0, 7), ["Celui de Zotero", "Blanc", "Papier", "Sépia", "Crème", "Pêche", "Gris"]);
+  assert.deepEqual(labels.slice(7, 14), ["Sauge", "Rose", "Aube", "Solarized clair", "Gruvbox clair", "Nord clair", "Latte"]);
+  assert.deepEqual(labels.slice(14, 21), ["Nuit", "Noir", "Ardoise", "Café", "Ambre", "Nuit chaude", "Prune"]);
+  assert.deepEqual(labels.slice(21), ["Nord", "Solarized sombre", "Dracula", "Tokyo Night", "Mocha", "Rosé Pine", "Forêt"]);
+  assert.equal(new Set(labels).size, labels.length);
+  let titles = tiles.map(tile => tile.getAttribute("title"));
+  assert.deepEqual([titles[0], titles[2], titles[4], titles[5], titles[6], titles[14], titles[19]], [
+    "Celui de Zotero", "Papier (contraste de 17,1 pour 1)", "Crème (contraste de 19,6 pour 1)", "Pêche (contraste de 14,3 pour 1)",
     "Gris (contraste de 12,8 pour 1)", "Nuit (contraste de 14,2 pour 1)", "Nuit chaude (contraste de 10,7 pour 1)"
   ]);
-  // Zotero's own page is drawn by the style sheet, in Zotero's colours; each pair in its own.
-  assert.deepEqual(tiles.map(tile => [tile.style.backgroundColor, tile.style.color]),
-    [[undefined, undefined], ...NotePage.PAIRS.map(pair => [pair.background, pair.foreground])]);
+  assert.ok(titles.slice(1).every(title => /^.+ \(contraste de \d+(,\d)? pour 1\)$/.test(title)));
+  // Zotero's own is drawn by the style sheet, half light and half dark; each theme in its page's colours over its accent.
+  assert.deepEqual(tiles.map(tile => [tile.style.backgroundColor, tile.style.color, tile.style.borderBottomColor]),
+    [[undefined, undefined, undefined], ...themes.map(theme => [theme.background, theme.foreground, theme.accent])]);
   let css = fs.readFileSync(path.join(ROOT, "explorer.css"), "utf8");
-  assert.ok(/\.znx-tile\[data-value=""\] \{[^}]*background(?:-color)?: var\(--material-background/.test(css));
-  assert.deepEqual(chosen("theme"), [""]);
-  for (let pair of NotePage.PAIRS) {
-    click(radio("theme", pair.name));
-    assert.deepEqual([chosen("theme"), stored("theme"), sheets()], [[pair.name], pair.name, [NotePage.css({ theme: pair.name })]], pair.name);
-    assert.equal(explorer.root.style["--znx-page-background"], pair.background);
+  assert.ok(/\.znx-tile\[data-value=""\] \{[^}]*background-image: linear-gradient\(90deg, #fff 50%, #1e1e1e 50%\)/.test(css));
+  assert.ok(!/\.znx-tile\[data-value=""\] \{[^}]*var\(--material/.test(css), "not the theme's own colours, which the panel takes too");
+  assert.ok(css.includes(`grid-template-columns: repeat(${NotePage.ROW}, minmax(0, 1fr))`));
+  // The name of the theme in force is written beside the title: the tiles all read the same.
+  let name = () => panel().querySelector(".znx-panel-value").textContent;
+  assert.deepEqual([chosen("theme"), name()], [[""], "Celui de Zotero"]);
+  for (let theme of themes) {
+    click(radio("theme", theme.name));
+    assert.deepEqual([chosen("theme"), stored("theme"), sheets()], [[theme.name], theme.name, [NotePage.css({ theme: theme.name })]], theme.name);
+    assert.equal(explorer.root.style["--znx-page-background"], theme.background);
+    assert.equal(explorer.root.style["--material-sidepane"], NotePage.palette(theme).side);
+    assert.equal(explorer.root.getAttribute("data-page"), NotePage.dark(theme) ? "dark" : "light");
+    assert.equal(name(), labels[tiles.findIndex(tile => tile.getAttribute("data-value") === theme.name)]);
   }
   click(radio("theme", ""));
-  assert.deepEqual([chosen("theme"), stored("theme"), explorer.root.hasAttribute("data-page")], [[""], "", false]);
+  assert.deepEqual([chosen("theme"), stored("theme"), explorer.root.hasAttribute("data-page"), name()], [[""], "", false, "Celui de Zotero"]);
+  assert.equal("--material-sidepane" in explorer.root.style, false);
   assert.equal(Zotero.errors.length, 0);
 });
 
@@ -358,10 +374,31 @@ test("in a row the arrows move to another choice and choose it; Tab goes from on
   press("ArrowLeft");
   assert.deepEqual(where(), ["width", "full"]);
   Zotero.rtl = false;
-  // The colours and the list of typefaces are rows too.
+  // The themes stand in rows of seven: right and left go along a row and on to the next, down and up from row to row.
   radio("theme", "").focus();
   press("ArrowRight");
+  assert.deepEqual([where(), stored("theme")], [["theme", "white"], "white"]);
+  press("ArrowRight");
   assert.deepEqual([where(), stored("theme")], [["theme", "paper"], "paper"]);
+  press("ArrowDown");
+  assert.deepEqual([where(), stored("theme")], [["theme", "dawn"], "dawn"]);
+  press("ArrowDown");
+  press("ArrowDown");
+  assert.deepEqual([where(), stored("theme")], [["theme", "dracula"], "dracula"]);
+  assert.equal(press("ArrowDown").defaultPrevented, true, "under the last row there is nothing: the key is taken, and nothing moves");
+  assert.deepEqual([where(), stored("theme")], [["theme", "dracula"], "dracula"]);
+  for (let step = 0; step < 3; step++) press("ArrowUp");
+  assert.deepEqual([where(), stored("theme")], [["theme", "paper"], "paper"]);
+  press("ArrowUp");
+  assert.deepEqual([where(), stored("theme")], [["theme", "paper"], "paper"], "nor above the first");
+  press("End");
+  assert.deepEqual(where(), ["theme", "forest"]);
+  press("ArrowRight");
+  assert.deepEqual(where(), ["theme", ""], "past the last comes the first");
+  press("ArrowRight");
+  press("ArrowRight");
+  assert.deepEqual([where(), stored("theme")], [["theme", "paper"], "paper"]);
+  // The list of typefaces is a row too, from top to bottom.
   radio("font", "").focus();
   press("ArrowDown");
   assert.deepEqual([focused().getAttribute("data-value"), stored("font")], ["Georgia", "Georgia"]);

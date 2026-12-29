@@ -138,11 +138,11 @@ This setting belongs to the explorer: the note font size chosen in Zotero does n
 
 The **Aa** button, at the right of the search field, opens the "Note Page" panel: it sets the page the note is read and written on. Each choice applies at once and the panel stays open, so that several can be tried with the note in sight. It closes with Esc, with a click outside it or with a second click on the button. The ⋯ menu leads to it as well, through "Note Page…".
 
-![The "Note Page" panel, open over a note: colours, typeface, text size, line length, margins, line spacing, paragraphs, formatting toolbar](docs/images/explorer-panneau.png)
+![The "Note Page" panel, open over a note in the Sepia theme: theme, typeface, text size, line length, margins, line spacing, paragraphs, formatting toolbar](docs/images/explorer-panneau.png)
 
 From top to bottom, the panel shows:
 
-- **Colours**: seven "Aa" tiles, each in the colours of its page; the one in force is ringed. The pointer resting on a tile gives its name and its contrast;
+- **Theme**: twenty-eight "Aa" tiles in four rows, each in the colours of its theme and underlined with its accent: Zotero's own and the light themes in the first two, the dark themes in the other two. The one in force is ringed, and its name is written beside the title. The pointer resting on a tile gives its name and its contrast;
 - **Typeface**: a list that scrolls, each name written in its own typeface;
 - **Text Size**: − and +, and the size between them;
 - **Line Length**, **Margins**, **Line Spacing**, **Paragraphs**: a row of small drawings for each setting, from the tightest to the widest. The pointer resting on a drawing gives its name;
@@ -150,11 +150,11 @@ From top to bottom, the panel shows:
 - the **Tags and Links Under the Note** tick box;
 - **Reset the Page**, which returns to the starting values.
 
-With the keyboard, Tab goes from one setting to the next and the arrows change the choice within a row.
+With the keyboard, Tab goes from one setting to the next and the arrows change the choice within a row; among the themes, ↓ and ↑ also go from one row to the next.
 
 | Setting | Choices (in bold, the one you start with) | Without the plugin, Zotero gives |
 | --- | --- | --- |
-| Colours | **Zotero's Own**, Paper, Cream, Peach, Grey, Night, Warm Night | its colours |
+| Theme | **Zotero's Own**, or one of the twenty-seven themes described below | its colours |
 | Typeface | **Zotero's Own**, or a reading typeface installed on the computer | its typeface |
 | Line Length | Short (about 55 characters), **Medium** (about 68), Long (about 88), Whole Width | the whole width |
 | Margins | Small, **Medium**, Large, Very Large | medium |
@@ -165,34 +165,60 @@ With the keyboard, Tab goes from one setting to the next and the arrows change t
 
 Only one starting value departs from Zotero: lines are of medium length, in a column in the middle of the pane, instead of running across its whole width. Typographers hold 45 to 75 characters a line to be comfortable, and 66 the ideal (R. Bringhurst, *The Elements of Typographic Style*). "Whole Width" gives Zotero's page back; "Reset the Page" returns to the starting values.
 
-![The same note on a Paper page, with medium lines and open line spacing](docs/images/explorer-page.png)
+![The same note in the Paper theme, with medium lines and open line spacing](docs/images/explorer-page.png)
 
-The six colour pairs are those [ZotEpub](https://github.com/theogonie/ZotEpub) offers for books. Each exceeds a contrast of 10 to 1 between text and background (the accessibility guidelines ask 7 for their strictest level).
+**Themes.** A theme colours the whole explorer, not the page of the note alone: the list of notes, the search field, the editor's formatting toolbar, the block of tags and links under the note and the panel itself take its colours (since version 0.7.0; before, the list and the bars kept Zotero's grey beside a coloured page). Twenty-seven themes are offered, thirteen light and fourteen dark; "Zotero's Own" gives the explorer back Zotero's colours.
 
-| Pair | Background | Text | Where it comes from |
-| --- | --- | --- | --- |
-| Paper | `#FAF4E8` | `#121212` | the "sepia" of Readium CSS; a light background that is not white, as the British Dyslexia Association advises |
-| Cream | `#FAFAC8` | `#000000` | the pair read with the shortest fixations by readers with dyslexia (Rello and Baeza-Yates, 2012) |
-| Peach | `#EDD1B0` | `#000000` | the background read fastest, of ten (Rello and Bigham, 2017) |
-| Grey | `#D7D7DB` | `#15141A` | the grey of Firefox's Reader View |
-| Night | `#121212` | `#E0E0E0` | the colours of Material Design's dark theme |
-| Warm Night | `#282828` | `#EBDBB2` | the dark tones of Gruvbox |
+![Eight of the themes. On the left: Paper, Sepia, Solarized Light, Blush. On the right: Nord, Dracula, Amber, Forest](docs/images/explorer-themes.png)
 
-![The six pairs: Paper, Cream, Peach, then Grey, Night, Warm Night](docs/images/explorer-page-couleurs.png)
+A theme is three colours: the background of the page, the text and an accent. ZotNV makes the others from them:
 
-**Quotations and words looked for.** On a coloured page, the bar of a quotation and the highlight of the words looked for are made from the page's own colours.
+- the list and the bars are a tone close to the page, slightly stronger, or the colour the original palette means for its side panes;
+- the selected note and the links take the accent, brought toward the colour of the text where needed for a link to be read on the page (a contrast of at least 4.5 to 1);
+- the dates, the excerpts and the buttons are written in the colour of the text blended into the background, never under 4.5 to 1;
+- the bar of a quotation and the highlight of the words looked for are described below.
 
-- Zotero's bar is light blue (`#ADD8E6`): almost invisible on a light page (a contrast of 1.04 to 1 on Peach, 1.4 on Paper), very bright on a dark one (12 to 1 on Night). ZotNV replaces it with the colour of the text blended into that of the background, just enough to reach 3 to 1, which the accessibility guidelines ask of a drawing that carries a meaning.
-- The words looked for are highlighted in an orange blended into the background: it stands out from the page without punching a hole in it, and the text stays as easy to read on it (a contrast of at least 10 to 1 on the light pages, 6.2 on Night, 4.8 on Warm Night).
+In every theme the text has a contrast of at least 7 to 1 on the page, which the accessibility guidelines ask for their strictest level, and of at least 6.5 to 1 on the list. The six pages of earlier versions (Paper, Cream, Peach, Grey, Night, Warm Night) keep their colours, those [ZotEpub](https://github.com/theogonie/ZotEpub) offers for books: a setting already made therefore stays in force, and now reaches the list.
 
-| Pair | Bar of a quotation | Words looked for |
-| --- | --- | --- |
-| Paper | `#8F8C86` | `#FDC574` |
-| Cream | `#919174` | `#FDC864` |
-| Peach | `#857563` | `#F6B358` |
-| Grey | `#7A797E` | `#EBB66E` |
-| Night | `#626262` | `#71460B` |
-| Warm Night | `#787161` | `#7E5418` |
+| Theme | Background | Text | Accent | Contrast | Where it comes from |
+| --- | --- | --- | --- | --- | --- |
+| White | `#FFFFFF` | `#1A1A1A` | `#4072E5` | 17.4 | Zotero's white, under slightly softened text; the accent is Zotero's blue |
+| Paper | `#FAF4E8` | `#121212` | `#A8502A` | 17.1 | the "sepia" of Readium CSS; a light background that is not white, as the British Dyslexia Association advises |
+| Sepia | `#F4ECD8` | `#5B4636` | `#8A5A2B` | 7.5 | the sepia of Firefox's reader view |
+| Cream | `#FAFAC8` | `#000000` | `#7A6A00` | 19.6 | the pair read with the shortest fixations by dyslexic readers (Rello and Baeza-Yates, 2012) |
+| Peach | `#EDD1B0` | `#000000` | `#9A4A1F` | 14.3 | the background read fastest, out of ten (Rello and Bigham, 2017) |
+| Grey | `#D7D7DB` | `#15141A` | `#4A5A8C` | 12.8 | the grey of Firefox's reader view |
+| Sage | `#E8EFE3` | `#1D2A1E` | `#3F7A4E` | 12.8 | ZotNV's own: a paper tinted with green |
+| Blush | `#F7E9EA` | `#2D1F23` | `#B4476A` | 13.4 | ZotNV's own: a pale pink |
+| Dawn | `#FAF4ED` | `#4B4768` | `#286983` | 8 | Rosé Pine Dawn, with darker text for the contrast |
+| Solarized Light | `#FDF6E3` | `#073642` | `#268BD2` | 12.1 | Solarized Light, with darker text (the palette's "base02") |
+| Gruvbox Light | `#FBF1C7` | `#3C3836` | `#AF3A03` | 10.2 | Gruvbox, in its light version |
+| Nord Light | `#ECEFF4` | `#2E3440` | `#5E81AC` | 10.8 | Nord: the "Snow Storm" tones as background, "Polar Night" as text |
+| Latte | `#EFF1F5` | `#4C4F69` | `#8839EF` | 7.1 | Catppuccin Latte |
+| ***Dark themes*** | | | | | |
+| Night | `#121212` | `#E0E0E0` | `#8AB4F8` | 14.2 | the colours of Material Design's dark theme |
+| Black | `#000000` | `#D4D4D4` | `#0A84FF` | 14.2 | ZotNV's own: a pure black, for OLED screens |
+| Slate | `#282C34` | `#D7DAE0` | `#61AFEF` | 10 | One Dark, the theme of the Atom editor, with lighter text |
+| Coffee | `#2A211C` | `#E8D8C3` | `#D19A66` | 11.3 | ZotNV's own: a dark brown under cream text |
+| Amber | `#1B1610` | `#F5C987` | `#FFB000` | 11.6 | ZotNV's own: the amber of old monochrome screens |
+| Warm Night | `#282828` | `#EBDBB2` | `#FABD2F` | 10.7 | Gruvbox, in its dark version |
+| Plum | `#2B1F2E` | `#EADFEA` | `#D48CB3` | 12.1 | ZotNV's own: a dark plum |
+| Nord | `#2E3440` | `#D8DEE9` | `#88C0D0` | 9.2 | Nord |
+| Solarized Dark | `#002B36` | `#EEE8D5` | `#2AA198` | 12.3 | Solarized Dark, with lighter text (the palette's "base2") |
+| Dracula | `#282A36` | `#F8F8F2` | `#BD93F9` | 13.4 | Dracula |
+| Tokyo Night | `#1A1B26` | `#C0CAF5` | `#7AA2F7` | 10.6 | Tokyo Night |
+| Mocha | `#1E1E2E` | `#CDD6F4` | `#CBA6F7` | 11.3 | Catppuccin Mocha |
+| Rosé Pine | `#191724` | `#E0DEF4` | `#EBBCBA` | 13.4 | Rosé Pine |
+| Forest | `#2D353B` | `#D3C6AA` | `#A7C080` | 7.4 | Everforest, in its dark version |
+
+The Solarized (Ethan Schoonover), Gruvbox (Pavel Pertsev), Nord (Arctic Ice Studio and Sven Greb), Dracula (Zeno Rocha and the Dracula team), Catppuccin, Rosé Pine, Tokyo Night (enkia), Everforest (sainnhe) and One Dark (GitHub) palettes are published by their authors under the MIT licence. ZotNV takes colours from them and nothing else, sometimes adjusted for contrast as the table says; it is not affiliated with any of these projects.
+
+![The Nord theme: the list, the bars, the page and the block under the note in the same tones](docs/images/explorer-theme-nord.png)
+
+**Quotations and words looked for.** In a theme, the bar of a quotation and the highlight of the words looked for are made from its colours.
+
+- Zotero's bar is light blue (`#ADD8E6`): almost invisible on a light page (a contrast of 1.04 to 1 on Peach, 1.4 on Paper), very bright on a dark one (12 to 1 on Night). ZotNV draws it in the theme's accent, darkened or lightened where needed to reach 3 to 1, which the accessibility guidelines ask of a drawing that carries a meaning.
+- The words looked for are highlighted in an orange blended into the background: it stands out from the page without punching a hole in it, and the text stays easy to read on it (a contrast of at least 5 to 1 on the light themes, of at least 4.5 to 1 on the dark ones). In the list, the words looked for carry the same orange.
 
 With "Zotero's Own", the bar and the highlight stay as they were. The highlighting you put in a note yourself with Zotero's tool is not changed: it is part of the note, and its colour, half transparent, already blends with that of the page.
 
@@ -206,7 +232,7 @@ From one note to the next, nothing blinks. Zotero rebuilds its editor each time 
 
 **Tags and Links Under the Note.** Unticked, this box removes the block Zotero puts under the note (tags, libraries and collections, related), and the note takes the whole height of the pane. Nothing is taken off the note: its tags come back when the box is ticked again, and stay visible in Zotero's library.
 
-![A note in a typeface with serifs, on a Paper page, without the block of tags and links](docs/images/explorer-page-police.png)
+![A note in a typeface with serifs, in the Paper theme, without the block of tags and links](docs/images/explorer-page-police.png)
 
 **Formatting Toolbar.** The toolbar Zotero's editor puts above the note (styles, colours, links, search) is shown in one of three ways:
 
@@ -220,11 +246,9 @@ Without the toolbar, Zotero's shortcuts work as before: ⌘B for bold, ⌘I for 
 
 These settings only hold for the note open in the explorer. The notes open elsewhere in Zotero keep their page and their toolbar, and the content of notes does not change: nothing is written in the note. Larger text widens the column to match.
 
-![The Warm Night pair, in Zotero's dark theme](docs/images/explorer-page-nuit.png)
+The panel takes the colours of the theme chosen; with none, it follows Zotero's theme, light or dark.
 
-The panel follows Zotero's theme, light or dark.
-
-![The "Note Page" panel in Zotero's dark theme, on a Warm Night page](docs/images/explorer-panneau-sombre.png)
+![The "Note Page" panel in the Dracula theme](docs/images/explorer-panneau-sombre.png)
 
 ### Display options
 
@@ -232,7 +256,7 @@ The ⋯ button also offers:
 
 - sorting by date modified, by date created or by title;
 - the layout, list on the left or list on top;
-- "Note Page…", which opens the same panel as the Aa button: colours, typeface, text size, line length, margins, spacing, formatting toolbar, and the block of tags and links under the note (see [Note page](#note-page));
+- "Note Page…", which opens the same panel as the Aa button: theme, typeface, text size, line length, margins, spacing, formatting toolbar, and the block of tags and links under the note (see [Note page](#note-page));
 - "Show Note Previews": unticked, the list shows only titles and dates, like nvALT's sidebar. The search still covers the text;
 - "Show Dates": unticked, the list shows no date. With the previews hidden as well, only the titles are left;
 - "Move to a Window of Its Own" (see [A window of its own](#a-window-of-its-own));
@@ -242,11 +266,11 @@ The divider between the list and the editor can be dragged.
 
 ![A list of titles only, previews hidden, with two pinned notes at the top](docs/images/explorer-titres.png)
 
-![Titles alone, with neither previews nor dates, on a Paper page](docs/images/explorer-sans-dates.png)
+![Titles alone, with neither previews nor dates, in the Paper theme](docs/images/explorer-sans-dates.png)
 
 !["List on top" layout](docs/images/explorer-liste-en-haut.png)
 
-The explorer follows Zotero's light or dark theme.
+With no theme chosen in the panel, the explorer follows Zotero's light or dark theme.
 
 ![The explorer in the dark theme](docs/images/explorer-sombre.png)
 
@@ -254,7 +278,7 @@ The explorer follows Zotero's light or dark theme.
 
 The ⋯ menu → "Move to a Window of Its Own" takes the explorer out of its tab into a window of Zotero of its own, to put on another screen or beside the library. "Move Back into a Tab", at the same place in the menu, does the reverse.
 
-![The explorer in its window, on a Peach page: the search for "phare" highlights its words in the page's colour, and the bar of the quotation takes its tone](docs/images/explorer-fenetre.png)
+![The explorer in its window, in the Peach theme: the search for "phare" highlights its words in the page's colour, and the bar of the quotation takes the theme's accent](docs/images/explorer-fenetre.png)
 
 - **What comes along**: the search under way, the note open, and what had just been typed in it, saved before the move. The settings are the same on both sides.
 - **One window only**: the explorer is either in its tab or in its window. While the window exists, the button of the tab bar, the entry of the Tools menu and the shortcut bring it forward instead of opening a tab.
@@ -323,7 +347,7 @@ Only paragraphs of plain text are converted; what is already formatted, citation
 - A `[[…]]` link names a note by its title: renaming the note does not update the links that mention it.
 - Export and "Copy as Markdown" carry neither the images stored in Zotero nor the tags; a citation of an item is copied as text.
 - Without a pin tag named in the preferences, pins are not synced.
-- The page's colours stop at the text of the note: the editor's formatting toolbar and the panes under the note keep Zotero's. A dark pair therefore goes better with Zotero's dark theme. The line lengths given were measured with Zotero's own typeface and a French text; another typeface shifts them, and a monospaced one gives medium lines of 50 characters.
+- A theme stops at the explorer: the tab bar and the rest of Zotero's window, the menus (the ⋯ menu, a right click on a note), the title bar of the explorer's own window and the checkbox of the panel keep Zotero's colours or the system's. A dark theme therefore goes better with Zotero's dark theme. The line lengths given were measured with Zotero's own typeface and a French text; another typeface shifts them, and a monospaced one gives medium lines of 50 characters.
 - A typeface chosen and later uninstalled leaves the text in a typeface of the same kind; a character it lacks is drawn the same way.
 - The window of its own has its File, Edit and Window menus, those of Zotero's note windows; it has neither the tab bar nor the Tools menu of the main window.
 - Tested with Zotero 10.0.11 and Zotero 11.0 on macOS, in French and in English. Windows, Linux and other versions of Zotero have not been tried; Zotero 9 refuses to install the plugin.
@@ -356,7 +380,7 @@ The runner has only been tried on macOS. It is the quickest way to know whether 
 | `content/notes.xhtml`, `content/notes.js` | the window of its own: an empty window of Zotero, with its menus, where the explorer settles |
 | `search.js` | search, filters, close spellings, ranking, excerpts and highlights |
 | `highlight.js` | highlights and links in the open note |
-| `page.js` | page of the open note: colour pairs, typefaces, line length, margins, spacing, formatting toolbar, block under the note |
+| `page.js` | page of the open note: themes and the colours made from them, typefaces, line length, margins, spacing, formatting toolbar, block under the note |
 | `panel.js` | the "Note Page" panel: its tiles, its list of typefaces, its rows of drawings, its keyboard |
 | `markdown.js` | copying a note as Markdown, converting Markdown to formatted text |
 | `store.js` | in-memory copy of the notes, kept up to date by Zotero's notifications |

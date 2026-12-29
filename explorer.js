@@ -746,6 +746,8 @@ var NoteExplorer = class NoteExplorer {
     this.editorToken = 0;
     // The picture held over the editor while the note changes (see holdStill()).
     this.still = null;
+    // The custom properties the theme has set on the root (see applyTheme()).
+    this.themed = [];
     // The document in which the selection is watched for the editor's
     // toolbar, and the listener put there (see followSelection()).
     this.selectionWatch = null;
@@ -1724,14 +1726,7 @@ var NoteExplorer = class NoteExplorer {
       let page = this.editor?.querySelector("#editor-view")?.contentDocument || null;
       let css = NotePage.css(this.setting);
       let uri = css ? "data:text/css;charset=utf-8," + encodeURIComponent(css) : null;
-      // The empty pane, shown when no note is, takes the page's colours too.
-      let pair = NotePage.pair(this.setting.theme);
-      for (let [name, value] of [["--znx-page-background", pair?.background], ["--znx-page-foreground", pair?.foreground]]) {
-        if (value) this.root.style.setProperty(name, value);
-        else this.root.style.removeProperty(name);
-      }
-      if (pair) this.root.setAttribute("data-page", NotePage.dark(pair) ? "dark" : "light");
-      else this.root.removeAttribute("data-page");
+      this.applyTheme();
       // The tags, collections and related items under the note: a rule of the explorer's sheet hides them.
       if (this.setting.footer) this.root.removeAttribute("data-footer");
       else this.root.setAttribute("data-footer", "hidden");
@@ -1747,6 +1742,37 @@ var NoteExplorer = class NoteExplorer {
     catch (error) {
       Zotero.logError(error);
     }
+  }
+
+  // The data and the functions of the page (page.js), for whoever holds an
+  // explorer and not the plugin's scope: the checks run inside Zotero do.
+  get Page() {
+    return NotePage;
+  }
+
+  // The theme's colours on the explorer itself: the list, the bar of the
+  // search field, the lines between the panes, the pane shown when no note
+  // is, and what Zotero draws under a note (its tags and related items).
+  // They are set on the root as the custom properties Zotero draws its
+  // windows with (see NotePage.variables()), which the explorer's own sheet
+  // uses throughout: with no theme they are taken off, and everything is
+  // back in the colours of Zotero's theme. "data-page" says whether the
+  // theme is dark or light, for what the sheet cannot work out from a colour.
+  applyTheme() {
+    let theme = NotePage.theme(this.setting.theme);
+    let wanted = new Map(theme ? NotePage.variables(theme) : []);
+    if (theme) {
+      // The page itself, for the pane that stands in for a note.
+      wanted.set("--znx-page-background", theme.background);
+      wanted.set("--znx-page-foreground", theme.foreground);
+    }
+    for (let name of this.themed || []) {
+      if (!wanted.has(name)) this.root.style.removeProperty(name);
+    }
+    for (let [name, value] of wanted) this.root.style.setProperty(name, value);
+    this.themed = [...wanted.keys()];
+    if (theme) this.root.setAttribute("data-page", NotePage.dark(theme) ? "dark" : "light");
+    else this.root.removeAttribute("data-page");
   }
 
   // Takes the page's style sheet out of the editor's frame.

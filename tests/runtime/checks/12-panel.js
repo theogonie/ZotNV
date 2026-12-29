@@ -174,7 +174,7 @@ same("the entry of the options menu opens it, the keyboard in it", [entry.getAtt
 panel = x.panel.node;
 
 // ---- Each control, and what it keeps ----
-let choices = { theme: ["", "paper", "cream", "peach", "grey", "night", "warmNight"], width: ["narrow", "medium", "wide", "full"], margins: ["small", "medium", "large", "larger"],
+let choices = { theme: [...x.Page.CHOICES.theme], width: ["narrow", "medium", "wide", "full"], margins: ["small", "medium", "large", "larger"],
   line: ["tight", "normal", "loose", "looser"], paragraphs: ["close", "normal", "apart"], toolbar: ["shown", "selection", "hidden"] };
 let kept = { theme: "pageTheme", width: "pageWidth", margins: "pageMargins", line: "pageLine", paragraphs: "pageParagraphs", toolbar: "pageToolbar" };
 same("each setting is a group of choices, of which one holds, named by its title",
@@ -209,14 +209,18 @@ check("the drawings read as what they stand for: lines that lengthen, margins th
 same("the toolbar has three words", radios("toolbar").map(one => one.textContent), french ? ["Toujours", "À la sélection", "Masquée"] : ["Always", "On Selection", "Hidden"]);
 // The tiles.
 let tiles = radios("theme"), ring = tile => win.getComputedStyle(tile).boxShadow !== "none";
-check("the tiles are seven in one row, each \"Aa\"; the pointer is told the name of a pair and how far apart its colours are",
-  tiles.length === 7 && tiles.every(tile => tile.textContent === "Aa") && new Set(tiles.map(tile => Math.round(tile.getBoundingClientRect().top))).size === 1
+let rowsOf = list => { let tops = [...new Set(list.map(tile => Math.round(tile.getBoundingClientRect().top)))]; return tops.map(top => list.filter(tile => Math.round(tile.getBoundingClientRect().top) === top).length); };
+same("the tiles stand in four rows of seven: Zotero's own and the light pages, then the dark ones", [tiles.length, rowsOf(tiles),
+  tiles.slice(1).map(tile => x.Page.dark(x.Page.theme(tile.getAttribute("data-value")))).indexOf(true)], [28, [7, 7, 7, 7], 13]);
+check("each tile reads \"Aa\"; the pointer is told the name of a theme and how far apart its colours are",
+  tiles.every(tile => tile.textContent === "Aa")
     && tiles[0].getAttribute("title") === tiles[0].getAttribute("aria-label")
     && tiles.slice(1).every(tile => tile.getAttribute("title").startsWith(tile.getAttribute("aria-label") + " (") && (french ? /contraste de \d+(,\d)? pour 1\)$/ : /contrast \d+(\.\d)? to 1\)$/).test(tile.getAttribute("title"))),
   tiles.map(tile => tile.getAttribute("title")));
 x.setPage("theme", "cream");
 await sleep(100);
-same("the page in force is the one ringed", tiles.map(ring), [false, false, true, false, false, false, false]);
+same("the theme in force is the one ringed, and named beside the title", [tiles.map(ring).map((ringed, at) => (ringed ? tiles[at].getAttribute("data-value") : null)).filter(Boolean),
+  panel.querySelector(".znx-panel-value").textContent], [["cream"], french ? "Crème" : "Cream"]);
 x.setPage("theme", "");
 // The tick.
 let tick = panel.querySelector(".znx-panel-box");
