@@ -16,7 +16,7 @@ Les captures de cette page montrent des notes fictives, dans un profil Zotero de
 
 Il faut Zotero 10 ou Zotero 11.
 
-1. Télécharger le fichier `.xpi` de la dernière version depuis la page [Releases](https://github.com/theochass/ZotNV/releases) du dépôt, ou le construire (voir [Développement](#développement)).
+1. Télécharger le fichier `.xpi` de la dernière version depuis la page [Releases](https://github.com/theogonie/ZotNV/releases) du dépôt, ou le construire (voir [Développement](#développement)).
 2. Dans Zotero : **Outils → Extensions**, roue dentée, **Install Plugin From File…**, puis choisir le fichier.
 
 L'explorateur s'ouvre ensuite par **Outils → Explorateur de notes**, par le bouton en forme de note à droite de la barre d'onglets, ou par ⇧⌘E (Ctrl+Maj+E sous Windows et Linux).
@@ -167,7 +167,7 @@ Un seul réglage d'origine s'écarte de Zotero : les lignes sont de longueur moy
 
 ![La même note sur une page Papier, en lignes moyennes et interligne aéré](docs/images/explorer-page.png)
 
-Les six paires de couleurs sont celles que [ZotEpub](https://github.com/theochass/ZotEpub) propose pour les livres. Chacune dépasse un contraste de 10 pour 1 entre le texte et le fond (les règles d'accessibilité en demandent 7 à leur niveau le plus strict).
+Les six paires de couleurs sont celles que [ZotEpub](https://github.com/theogonie/ZotEpub) propose pour les livres. Chacune dépasse un contraste de 10 pour 1 entre le texte et le fond (les règles d'accessibilité en demandent 7 à leur niveau le plus strict).
 
 | Paire | Fond | Texte | D'où elle vient |
 | --- | --- | --- | --- |
@@ -200,7 +200,7 @@ D'une note à l'autre, rien ne clignote. Zotero reconstruit son éditeur à chaq
 
 **Police.** Outre celle de Zotero, le panneau propose les polices de lecture que l'ordinateur possède, classées par genre : avec empattements, sans empattements, à lisibilité renforcée, à chasse fixe. Chaque nom est écrit dans sa police.
 
-- L'extension n'embarque aucune police. Elle part d'une sélection de polices adaptées à la lecture et à l'écriture à l'écran : celles que [ZotEpub](https://github.com/theochass/ZotEpub) fournit pour les livres (Literata, Source Serif 4, Atkinson Hyperlegible Next, Luciole…), d'autres souvent installées exprès, puis celles que macOS, Windows et Linux apportent (Georgia, Palatino, Charter, Menlo…). Seules celles que l'ordinateur possède sont montrées, dix au plus par genre.
+- L'extension n'embarque aucune police. Elle part d'une sélection de polices adaptées à la lecture et à l'écriture à l'écran : celles que [ZotEpub](https://github.com/theogonie/ZotEpub) fournit pour les livres (Literata, Source Serif 4, Atkinson Hyperlegible Next, Luciole…), d'autres souvent installées exprès, puis celles que macOS, Windows et Linux apportent (Georgia, Palatino, Charter, Menlo…). Seules celles que l'ordinateur possède sont montrées, dix au plus par genre.
 - Une autre police s'indique par son nom dans la préférence `extensions.zotero.noteExplorer.pageFont` ; le panneau la montre alors à part, en tête de liste.
 - Le titre, les listes, les citations et les tableaux de la note la prennent ; un passage de code garde la police à chasse fixe de l'éditeur.
 

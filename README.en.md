@@ -16,7 +16,7 @@ The captures on this page show fictional notes in a test Zotero profile, with Zo
 
 Zotero 10 or Zotero 11 is required.
 
-1. Download the `.xpi` file of the latest version from the repository's [Releases](https://github.com/theochass/ZotNV/releases) page, or build it (see [Development](#development)).
+1. Download the `.xpi` file of the latest version from the repository's [Releases](https://github.com/theogonie/ZotNV/releases) page, or build it (see [Development](#development)).
 2. In Zotero: **Tools → Plugins**, gear menu, **Install Plugin From File…**, then choose the file.
 
 Open the explorer with **Tools → Note Explorer**, with the note-shaped button at the right of the tab bar, or with ⇧⌘E (Ctrl+Shift+E on Windows and Linux).
@@ -167,7 +167,7 @@ Only one starting value departs from Zotero: lines are of medium length, in a co
 
 ![The same note on a Paper page, with medium lines and open line spacing](docs/images/explorer-page.png)
 
-The six colour pairs are those [ZotEpub](https://github.com/theochass/ZotEpub) offers for books. Each exceeds a contrast of 10 to 1 between text and background (the accessibility guidelines ask 7 for their strictest level).
+The six colour pairs are those [ZotEpub](https://github.com/theogonie/ZotEpub) offers for books. Each exceeds a contrast of 10 to 1 between text and background (the accessibility guidelines ask 7 for their strictest level).
 
 | Pair | Background | Text | Where it comes from |
 | --- | --- | --- | --- |
@@ -200,7 +200,7 @@ From one note to the next, nothing blinks. Zotero rebuilds its editor each time 
 
 **Typeface.** Besides Zotero's own, the panel offers the reading typefaces the computer has, sorted by kind: with serifs, without serifs, easier to make out, of a single width. Each name is written in its own typeface.
 
-- The plugin ships no typeface. It starts from a selection of typefaces suited to reading and writing on a screen: those [ZotEpub](https://github.com/theochass/ZotEpub) provides for books (Literata, Source Serif 4, Atkinson Hyperlegible Next, Luciole…), others often installed on purpose, then those macOS, Windows and Linux bring (Georgia, Palatino, Charter, Menlo…). Only those the computer has are shown, ten of a kind at most.
+- The plugin ships no typeface. It starts from a selection of typefaces suited to reading and writing on a screen: those [ZotEpub](https://github.com/theogonie/ZotEpub) provides for books (Literata, Source Serif 4, Atkinson Hyperlegible Next, Luciole…), others often installed on purpose, then those macOS, Windows and Linux bring (Georgia, Palatino, Charter, Menlo…). Only those the computer has are shown, ten of a kind at most.
 - Another typeface can be named in the preference `extensions.zotero.noteExplorer.pageFont`; the panel then shows it apart, at the head of the list.
 - The title, lists, quotations and tables of the note take it; a passage of code keeps the editor's monospaced typeface.
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "ZotNV",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Search and write notes from a single field, in the manner of Notational Velocity.",
   "icons": {
     "48": "icons/icon-48.png",
@@ -10,7 +10,7 @@
   "applications": {
     "zotero": {
       "id": "note-explorer@local.zotero.plugins",
-      "update_url": "https://github.com/theochass/ZotNV/releases/latest/download/updates.json",
+      "update_url": "https://github.com/theogonie/ZotNV/releases/latest/download/updates.json",
       "strict_min_version": "10.0",
       "strict_max_version": "11.*"
     }

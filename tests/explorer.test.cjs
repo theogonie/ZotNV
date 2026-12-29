@@ -2036,7 +2036,7 @@ test("the package holds the preferences pane, in both languages, and names its u
   }
   assert.ok(fs.readFileSync(path.join(ROOT, "bootstrap.js"), "utf8").includes(`rootURI + "prefs.xhtml"`));
   let manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"));
-  assert.equal(manifest.applications.zotero.update_url, "https://github.com/theochass/ZotNV/releases/latest/download/updates.json");
+  assert.equal(manifest.applications.zotero.update_url, "https://github.com/theogonie/ZotNV/releases/latest/download/updates.json");
   let source = fs.readFileSync(path.join(ROOT, "explorer.js"), "utf8");
   for (let name of source.match(/static LIVE_PREFS = \[([^\]]+)\]/)[1].match(/\w+/g)) {
     assert.ok(defaults.includes(`noteExplorer.${name}"`), name);

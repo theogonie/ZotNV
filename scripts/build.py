@@ -33,7 +33,7 @@ RUNTIME_FILES = (
 )
 # Where the versions are published: the XPI of each, and the updates.json
 # that tells Zotero which version is the latest.
-RELEASES = "https://github.com/theochass/ZotNV/releases"
+RELEASES = "https://github.com/theogonie/ZotNV/releases"
 
 
 # Adds one file to the archive with a fixed date and fixed permissions, so
