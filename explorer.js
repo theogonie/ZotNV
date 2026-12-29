@@ -567,7 +567,7 @@ var NoteExplorer = class NoteExplorer {
   // the settings pane, and those that another window may change, by its
   // menu, its panel, a pin or a text size.
   static LIVE_PREFS = ["children", "allLibraries", "fuzzy", "highlight", "pinTag", "shortcutKey", "dates",
-    "pageTheme", "pageFont", "pageWidth", "pageMargins", "pageLine", "pageParagraphs", "pageToolbar", "pageFooter",
+    "pageTheme", "pageFont", "pageWidth", "pageMargins", "pageLine", "pageParagraphs", "pageToolbar", "pageFooter", "pageElsewhere",
     "pins", "listZoom", "noteZoom"];
 
   // The letter of the shortcut, and the shortcut as it is written for the
@@ -627,6 +627,7 @@ var NoteExplorer = class NoteExplorer {
       else this.zoom[region] = this.zoomExact[region] = size;
     }
     else if (name === "dates") this.setDates(value !== false);
+    else if (name === "pageElsewhere") this.panel?.sync();
     else if (name === "shortcutKey" && !this.detached) {
       let { letter, label } = this.shortcut();
       this.button.setAttribute("tooltiptext", `${this.t("open")} (${label})`);
@@ -1750,6 +1751,11 @@ var NoteExplorer = class NoteExplorer {
     return NotePage;
   }
 
+  // What gives the page to Zotero's other note editors (elsewhere.js), for the same.
+  get Elsewhere() {
+    return NoteElsewhere;
+  }
+
   // The theme's colours on the explorer itself: the list, the bar of the
   // search field, the lines between the panes, the pane shown when no note
   // is, and what Zotero draws under a note (its tags and related items).
@@ -1828,7 +1834,9 @@ var NoteExplorer = class NoteExplorer {
       // Where the selection starts: a piece of text, or the element that holds it.
       let anchor = selection?.anchorNode, element = anchor?.nodeType === 1 ? anchor : anchor?.parentElement;
       let selected = !!selection && !selection.isCollapsed && !!element?.closest?.(".primary-editor");
-      doc.documentElement.toggleAttribute("znx-selection", selected);
+      // A document being taken away, as Zotero makes its editor anew for
+      // another note, has no element left to mark: seen once in Zotero 10.
+      doc.documentElement?.toggleAttribute("znx-selection", selected);
     }
     catch (error) {
       Zotero.logError(error);
@@ -1843,6 +1851,17 @@ var NoteExplorer = class NoteExplorer {
     this.setting = { ...this.setting, [name]: value };
     if (this.getPref(NotePage.pref(name)) !== value) this.setPref(NotePage.pref(name), value);
     this.applyPage();
+  }
+
+  // Whether the page also dresses Zotero's other note editors (see
+  // elsewhere.js, which follows the preference).
+  get elsewhere() {
+    return this.getPref("pageElsewhere") === true;
+  }
+
+  setElsewhere(value) {
+    if (this.elsewhere !== !!value) this.setPref("pageElsewhere", !!value);
+    this.panel?.sync();
   }
 
   // Every setting of the page back to its default.

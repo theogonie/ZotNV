@@ -37,13 +37,16 @@ async function startup({ id, rootURI, version }) {
   // Each script defines one name in `scope`, where the others find it when
   // they run.
   scope = { Zotero, Services, rootURI, version };
-  for (let file of ["strings.js", "search.js", "markdown.js", "store.js", "highlight.js", "page.js", "panel.js", "explorer.js"]) {
+  for (let file of ["strings.js", "search.js", "markdown.js", "store.js", "highlight.js", "page.js", "elsewhere.js", "panel.js", "explorer.js"]) {
     Services.scriptloader.loadSubScript(rootURI + file, scope);
   }
   // What an explorer made later, for the window of its own, needs to know.
   scope.NoteExplorer.home = { rootURI, version, windowed: !!chromeHandle };
   scope.NoteExplorer.quitting = false;
   Services.obs.addObserver(quitObserver, "quit-application-granted");
+  // The page of the note for Zotero's other note editors, when the user asked for it.
+  try { scope.NoteElsewhere.start(); }
+  catch (error) { Zotero.logError(error); }
   // The plugin's pane in Zotero's settings, drawn from prefs.xhtml.
   // Zotero takes the pane away itself when the plugin stops.
   try {
@@ -135,6 +138,9 @@ function shutdown(data, reason) {
   if (reason === 2 /* APP_SHUTDOWN */) return;
   try { Services.obs.removeObserver(quitObserver, "quit-application-granted"); }
   catch {}
+  // Zotero's other note editors are given back as Zotero made them.
+  try { scope?.NoteElsewhere?.stop(); }
+  catch (error) { Zotero.logError(error); }
   // The window the explorer was taken out into goes with the plugin, and
   // comes back with it, as its tab does.
   try { scope?.NoteExplorer?.closeWindow(true); }

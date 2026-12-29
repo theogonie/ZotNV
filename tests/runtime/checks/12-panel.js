@@ -246,14 +246,14 @@ same("the choice the keyboard is on is ringed", [focused().matches(":focus-visib
 x.setPage("width", "medium");
 radio("theme", "").focus();
 let stops = [];
-for (let n = 0; n < 12; n++) {
+for (let n = 0; n < 13; n++) {
   key("Tab");
   await sleep(40);
   stops.push(where());
 }
 same("Tab goes from one control to the next, to the choice in force of each row, and from the last to the first without leaving the panel",
   [stops, panel.contains(focused()), pref("pageWidth")],
-  [["font", "znx-step", "znx-zoom-value", "znx-step", "width", "margins", "line", "paragraphs", "toolbar", "znx-panel-box", "theme", "font"], true, "medium"]);
+  [["font", "znx-step", "znx-zoom-value", "znx-step", "width", "margins", "line", "paragraphs", "toolbar", "znx-panel-box", "znx-panel-box", "theme", "font"], true, "medium"]);
 key("Tab", { shift: true });
 key("Tab", { shift: true });
 await sleep(60);

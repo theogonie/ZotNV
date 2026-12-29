@@ -148,6 +148,7 @@ De haut en bas, le panneau montre :
 - **Longueur des lignes**, **Marges**, **Interligne**, **Paragraphes** : une rangée de petits dessins par réglage, du plus serré au plus large. Le pointeur posé sur un dessin donne son nom ;
 - **Barre de mise en forme** : Toujours, À la sélection, Masquée ;
 - la case **Marqueurs et liens sous la note** ;
+- la case **Aussi pour les autres notes de Zotero** ;
 - **Rétablir la page**, qui revient aux réglages d'origine.
 
 Au clavier, Tab passe d'un réglage au suivant et les flèches changent le choix dans une rangée ; parmi les thèmes, ↓ et ↑ passent aussi d'une rangée à l'autre.
@@ -156,12 +157,13 @@ Au clavier, Tab passe d'un réglage au suivant et les flèches changent le choix
 | --- | --- | --- |
 | Thème | **Celui de Zotero**, ou l'un des vingt-sept thèmes décrits plus bas | ses couleurs |
 | Police | **Celle de Zotero**, ou une police de lecture installée sur l'ordinateur | sa police |
-| Longueur des lignes | Courtes (environ 55 caractères), **Moyennes** (environ 68), Longues (environ 88), Toute la largeur | toute la largeur |
+| Longueur des lignes | Courtes (environ 57 caractères), **Moyennes** (environ 70), Longues (environ 88), Toute la largeur | toute la largeur |
 | Marges | Petites, **Moyennes**, Grandes, Très grandes | moyennes |
 | Interligne | Serré (1,35), **Normal** (1,5), Aéré (1,7), Très aéré (1,9) | normal |
 | Paragraphes | Rapprochés, **Normaux**, Espacés | normaux |
 | Barre de mise en forme | **Toujours**, À la sélection, Masquée | toujours affichée |
 | Marqueurs et liens sous la note | **affichés**, ou masqués | affichés |
+| Aussi pour les autres notes de Zotero | cochée, ou **décochée** | sa propre page |
 
 Un seul réglage d'origine s'écarte de Zotero : les lignes sont de longueur moyenne, en colonne au milieu du volet, au lieu de courir sur toute sa largeur. Les typographes tiennent 45 à 75 caractères par ligne pour confortables, et 66 pour l'idéal (R. Bringhurst, *The Elements of Typographic Style*). « Toute la largeur » redonne la page de Zotero ; « Rétablir la page » revient aux réglages d'origine.
 
@@ -244,7 +246,21 @@ Sans la barre, les raccourcis de Zotero fonctionnent comme avant : ⌘B pour le 
 
 ![Une note sans la barre de mise en forme : le texte commence en haut du volet](docs/images/explorer-sans-barre.png)
 
-Ces réglages ne valent que pour la note ouverte dans l'explorateur. Les notes ouvertes ailleurs dans Zotero gardent leur page et leur barre, et le contenu des notes ne change pas : rien n'est écrit dans la note. Agrandir le texte élargit la colonne d'autant.
+**Aussi pour les autres notes de Zotero.** Cochée, cette case donne la même page aux notes que Zotero affiche lui-même, hors de l'explorateur : la note du volet de droite dans la bibliothèque, une note ouverte dans son propre onglet ou dans une fenêtre à part, une note épinglée à côté d'un document en cours de lecture. Elle est décochée à l'origine.
+
+- **Ce qui s'applique** : le thème, la police, la longueur des lignes, les marges, l'interligne et l'espacement des paragraphes. Le thème colore la page, la barre de mise en forme et le bloc des marqueurs sous la note ; le reste de la fenêtre garde les couleurs de Zotero.
+- **Ce qui reste propre à l'explorateur** : le choix d'afficher ou non la barre de mise en forme et le bloc sous la note, et la taille du texte. Ailleurs, Zotero les montre comme d'habitude.
+- **Dans un volet étroit** (moins de 560 px de large), les marges Grandes et Très grandes laissent la place aux petites, pour ne pas réduire la ligne à quelques mots.
+- **Aussitôt, et sans rien garder** : un réglage changé dans le panneau s'applique à toutes les notes ouvertes. Case décochée, extension désactivée ou retirée, ces notes retrouvent la page de Zotero.
+- « Rétablir la page » ne touche pas à cette case.
+
+![Une note ouverte dans son propre onglet de Zotero, dans le thème Sépia et la police Palatino choisis dans ZotNV](docs/images/explorer-ailleurs.png)
+
+![La même note dans le volet de droite de la bibliothèque : la page, la barre de mise en forme et le bloc des marqueurs prennent le thème, le reste de la fenêtre garde les couleurs de Zotero](docs/images/explorer-ailleurs-volet.png)
+
+Sans cette case, les réglages de la page ne valent que pour la note ouverte dans l'explorateur. Dans tous les cas, le contenu des notes ne change pas : rien n'est écrit dans la note.
+
+**Largeur de la colonne.** La longueur des lignes se compte en fois la taille du texte (26, 31 et 40), et non en caractères de la police : la colonne garde donc la même largeur d'une police à l'autre (434 px en lignes moyennes, pour un texte à 14 px), et s'élargit d'autant quand le texte est agrandi. Les polices de lecture y tiennent à peu près le même nombre de caractères ; une police à chasse fixe comme Menlo en tient un quart de moins.
 
 Le panneau prend les couleurs du thème choisi ; sans thème, il suit celui de Zotero, clair ou sombre.
 
@@ -381,6 +397,7 @@ Le lanceur n'a été essayé que sous macOS. C'est le moyen le plus rapide de sa
 | `search.js` | recherche, filtres, orthographes proches, classement, extraits et surlignage |
 | `highlight.js` | surlignage et liens dans la note ouverte |
 | `page.js` | page de la note ouverte : thèmes et couleurs qui en sont tirées, polices, longueur des lignes, marges, espacements, barre de mise en forme, bloc sous la note |
+| `elsewhere.js` | la même page pour les autres éditeurs de note de Zotero : volet, onglet et fenêtre d'une note |
 | `panel.js` | le panneau « Page de la note » : ses pastilles, sa liste de polices, ses rangées de dessins, son clavier |
 | `markdown.js` | copie d'une note en Markdown, conversion du Markdown en texte mis en forme |
 | `store.js` | copie en mémoire des notes, tenue à jour par les notifications de Zotero |

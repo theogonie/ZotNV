@@ -23,6 +23,9 @@ pref("extensions.zotero.noteExplorer.pageLine", "normal");
 pref("extensions.zotero.noteExplorer.pageParagraphs", "normal");
 pref("extensions.zotero.noteExplorer.pageToolbar", "shown");
 pref("extensions.zotero.noteExplorer.pageFooter", true);
+// Whether the theme, the typeface, the line length, the margins and the
+// spacing also dress Zotero's other note editors (elsewhere.js).
+pref("extensions.zotero.noteExplorer.pageElsewhere", false);
 // The size of the list in pixels: its width beside the note, its height above it.
 pref("extensions.zotero.noteExplorer.listWidth", 320);
 pref("extensions.zotero.noteExplorer.listHeight", 220);

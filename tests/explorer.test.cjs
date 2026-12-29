@@ -969,7 +969,7 @@ function bootstrap({ chromeFails = false } = {}) {
     loadSubScript(url, target) {
       let context = vm.createContext({ Zotero, Services, console, ...files });
       vm.runInContext(fs.readFileSync(path.join(ROOT, url.replace("root/", "")), "utf8"), context);
-      for (let name of ["NoteExplorerStrings", "NoteSearch", "NoteMarkdown", "NoteStore", "NoteHighlighter", "NotePage", "NotePanel", "NoteExplorer"]) {
+      for (let name of ["NoteExplorerStrings", "NoteSearch", "NoteMarkdown", "NoteStore", "NoteHighlighter", "NotePage", "NoteElsewhere", "NotePanel", "NoteExplorer"]) {
         if (context[name]) target[name] = context[name];
       }
       // The scripts refer to one another through the shared scope.

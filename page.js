@@ -146,13 +146,16 @@ var NotePage = {
   // What stands in for a character a typeface lacks.
   GENERIC: Object.freeze({ serif: "serif", sans: "sans-serif", legible: "sans-serif", mono: "monospace" }),
 
-  // The longest line, in widths of the digit 0. A letter of running text is
-  // narrower than a 0: measured in Zotero 10 with its own typeface and a
-  // French text, these make lines of about 55, 68 and 88 characters.
+  // The longest line, in ems: times the size of the note's text. Measured in
+  // Zotero 11 with a French text, these make lines of about 57, 71 and 88
+  // characters in Zotero's own typeface and in the reading typefaces alike.
   // Typographers hold 45 to 75 to be comfortable, and 66 the ideal (Bringhurst,
-  // The Elements of Typographic Style). Zotero gives a note opened in a tab of
-  // its own 70 such widths, about 95 characters.
-  WIDTH: Object.freeze({ narrow: 42, medium: 50, wide: 65 }),
+  // The Elements of Typographic Style).
+  // Not in widths of the digit 0 ("ch"), as Zotero does for a note opened in
+  // a tab of its own (70ch): a 0 is 8.6px wide in Georgia and 7px in Palatino
+  // at the same size, so the column changed with the typeface, by a fifth,
+  // and the characters a line with it (57 to 71 for the same setting).
+  WIDTH: Object.freeze({ narrow: 26, medium: 31, wide: 40 }),
   // The space beside the text, then above and below it, in pixels. Zotero's
   // own, the "medium", is 30 and 20.
   MARGINS: Object.freeze({ small: Object.freeze([14, 12]), large: Object.freeze([56, 32]), larger: Object.freeze([96, 48]) }),
@@ -418,7 +421,7 @@ var NotePage = {
     // passage of code keeps the editor's own.
     let face = this.stack(settings.font);
     if (face) body.push(`font-family:${face}!important`);
-    if (settings.width !== "full") room.push(`--editor-max-inner-width:${this.WIDTH[settings.width]}ch!important`);
+    if (settings.width !== "full") room.push(`--editor-max-inner-width:${this.WIDTH[settings.width]}em!important`);
     if (settings.margins !== "medium") {
       let [inline, block] = this.MARGINS[settings.margins];
       room.push(`--editor-padding-inline:${inline}px!important`, `--editor-padding-block:${block}px!important`);

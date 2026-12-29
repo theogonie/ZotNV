@@ -118,7 +118,7 @@ var NotePanel = class NotePanel {
     let explorer = this.explorer;
     explorer.doc.documentElement.removeEventListener("mousedown", this.onOutside, true);
     this.node.remove();
-    this.node = this.groups = this.order = this.fontList = this.zoom = this.footer = this.reset = null;
+    this.node = this.groups = this.order = this.fontList = this.zoom = this.footer = this.elsewhere = this.reset = null;
     explorer.pageButton?.setAttribute("aria-expanded", "false");
     if (refocus) explorer.pageButton?.focus({ focusVisible: true });
   }
@@ -194,6 +194,13 @@ var NotePanel = class NotePanel {
     this.order.push(this.footer);
     let footer = this.el("label", { class: "znx-panel-check" }, [this.footer, this.el("span", { text: this.t("page.footer") })]);
 
+    // The same page for Zotero's other note editors.
+    this.elsewhere = this.el("input", { type: "checkbox", class: "znx-panel-box" });
+    this.elsewhere.addEventListener("change", () => this.explorer.setElsewhere(!!this.elsewhere.checked));
+    this.order.push(this.elsewhere);
+    let elsewhere = this.el("label", { class: "znx-panel-check", title: this.t("page.elsewhere.title") },
+      [this.elsewhere, this.el("span", { text: this.t("page.elsewhere") })]);
+
     this.reset = this.el("button", { class: "znx-panel-reset", type: "button" }, [this.t("page.reset")]);
     this.reset.addEventListener("click", () => this.explorer.resetPage());
     this.order.push(this.reset);
@@ -203,7 +210,7 @@ var NotePanel = class NotePanel {
       this.el("div", { class: "znx-panel-section" }, [
         this.el("div", { class: "znx-panel-head" }, [title("page.theme", "znx-panel-theme"), this.themeName]), tiles
       ]),
-      section("font", this.fontList), ...rows, section("toolbar", toolbar), footer,
+      section("font", this.fontList), ...rows, section("toolbar", toolbar), footer, elsewhere,
       this.el("div", { class: "znx-panel-foot" }, [this.reset])
     ]);
     node.addEventListener("keydown", event => this.onKey(event));
@@ -313,6 +320,7 @@ var NotePanel = class NotePanel {
     this.enable(this.zoom.smaller, size > limits.min);
     this.enable(this.zoom.larger, size < limits.max);
     this.footer.checked = setting.footer;
+    this.elsewhere.checked = explorer.elsewhere;
     this.enable(this.reset, NotePage.changed(setting));
   }
 

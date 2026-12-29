@@ -51,7 +51,7 @@ test("left alone, the page is Zotero's own but for the length of its lines", () 
   assert.equal(NotePage.changed(NotePage.settings()), false);
   assert.equal(NotePage.changed(NotePage.settings({ line: "tight" })), true);
   let css = NotePage.css(NotePage.DEFAULTS);
-  assert.equal(css, `${CORE}{--editor-max-inner-width:${NotePage.WIDTH.medium}ch!important}\n`
+  assert.equal(css, `${CORE}{--editor-max-inner-width:${NotePage.WIDTH.medium}em!important}\n`
     + `${TEXT}{align-self:center!important;max-width:var(--editor-max-width)!important;`
     + "min-width:min(100%,var(--editor-max-width))!important;width:-moz-available!important}");
   // Every setting at what Zotero does: nothing is added to the editor.
@@ -195,8 +195,10 @@ test("the bar of a quotation and the words looked for are made of the theme's ow
 test("line length, margins, line spacing and paragraphs each have their rule", () => {
   let only = settings => NotePage.css({ width: "full", ...settings });
   for (let [width, measure] of Object.entries(NotePage.WIDTH)) {
-    assert.ok(NotePage.css({ width }).startsWith(`${CORE}{--editor-max-inner-width:${measure}ch!important}`), width);
+    assert.ok(NotePage.css({ width }).startsWith(`${CORE}{--editor-max-inner-width:${measure}em!important}`), width);
   }
+  // In ems, not in widths of a 0: the column must not change with the typeface.
+  assert.equal(/\dch\b/.test(NotePage.css({ width: "narrow", font: "Palatino", theme: "nord", margins: "large" })), false);
   assert.ok(NotePage.WIDTH.narrow < NotePage.WIDTH.medium && NotePage.WIDTH.medium < NotePage.WIDTH.wide);
   assert.equal(only({ margins: "small" }), `${CORE}{--editor-padding-inline:14px!important;--editor-padding-block:12px!important}`);
   assert.equal(only({ margins: "larger" }), `${CORE}{--editor-padding-inline:96px!important;--editor-padding-block:48px!important}`);
@@ -207,7 +209,7 @@ test("line length, margins, line spacing and paragraphs each have their rule", (
   assert.equal(only({ paragraphs: "close" }), ".primary-editor>p,.primary-editor blockquote>p{margin-block:0.45em}");
   let all = NotePage.css({ theme: "paper", width: "narrow", margins: "large", line: "looser", paragraphs: "apart" });
   assert.equal(all.split("\n").length, 11);
-  assert.ok(all.includes(`--editor-max-inner-width:${NotePage.WIDTH.narrow}ch!important;--editor-padding-inline:56px!important`));
+  assert.ok(all.includes(`--editor-max-inner-width:${NotePage.WIDTH.narrow}em!important;--editor-padding-inline:56px!important`));
 });
 
 test("the editor's toolbar is shown as Zotero has it, hidden, or laid over the note while text is selected", () => {

@@ -42,12 +42,23 @@ let toolbar = style(page(".toolbar"), "background-color");
 
 // As installed: Zotero's own page, in a column.
 same("nothing is chosen at first but a medium line length", kept(), ["", "medium", "medium", "normal", "normal"]);
-same("the text is a column of 50 widths of a 0, in the middle of the pane",
+same("the text is a column 31 times the size of its text wide, in the middle of the pane",
   [style(page(".editor-core"), "--editor-max-inner-width"), style(page(".primary-editor"), "max-width") !== "none",
     Math.abs(page(".primary-editor").getBoundingClientRect().left * 2 + page(".primary-editor").getBoundingClientRect().width - frame().contentWindow.innerWidth) < 20],
-  ["50ch", true, true]);
+  ["31em", true, true]);
 let medium = perLine();
 check("which makes lines of 60 to 75 characters: typographers hold 45 to 75 comfortable, and 66 the ideal", medium >= 60 && medium <= 75, medium);
+// The column is as wide whatever the typeface: a width counted in 0s of the typeface made it change by a fifth.
+let columns = [];
+for (let font of ["", "Georgia", "Palatino", "Menlo"]) {
+  Zotero.Prefs.set("noteExplorer.pageFont", font);
+  await sleep(350);
+  columns.push([Math.round(page(".primary-editor > p").getBoundingClientRect().width), px(page(".primary-editor"), "font-size")]);
+}
+Zotero.Prefs.clear("noteExplorer.pageFont");
+await sleep(350);
+check("the column keeps its width from one typeface to another: 31 times the size of the text",
+  columns.every(([width, size]) => width === Math.round(31 * size)) && new Set(columns.map(String)).size === 1, columns);
 same("colours, margins and line spacing are still Zotero's", [style(page(".editor-core"), "background-color"), px(page(".primary-editor"), "padding-left"),
   px(page(".primary-editor > p"), "line-height") / px(page(".primary-editor > p"), "font-size")], ["rgb(255, 255, 255)", 30, 1.5]);
 
@@ -209,7 +220,7 @@ same("the page can be reset from the panel", [reset.textContent, reset.disabled]
 reset.click();
 await sleep(200);
 same("which gives back Zotero's colours and the medium lines", [style(page(".editor-core"), "background-color"), style(page(".editor-core"), "--editor-max-inner-width"), kept(), x.root.hasAttribute("data-page")],
-  ["rgb(255, 255, 255)", "50ch", ["", "medium", "medium", "normal", "normal"], false]);
+  ["rgb(255, 255, 255)", "31em", ["", "medium", "medium", "normal", "normal"], false]);
 same("after which the panel has nothing left to reset", [reset.disabled, ["theme", "width", "margins", "line", "paragraphs"].map(name => marked(name))], [true, [[""], ["medium"], ["medium"], ["normal"], ["normal"]]]);
 x.panel.close();
 x.setPage("width", "full");

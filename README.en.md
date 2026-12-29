@@ -148,6 +148,7 @@ From top to bottom, the panel shows:
 - **Line Length**, **Margins**, **Line Spacing**, **Paragraphs**: a row of small drawings for each setting, from the tightest to the widest. The pointer resting on a drawing gives its name;
 - **Formatting Toolbar**: Always, On Selection, Hidden;
 - the **Tags and Links Under the Note** tick box;
+- the **Also for Zotero's Other Notes** tick box;
 - **Reset the Page**, which returns to the starting values.
 
 With the keyboard, Tab goes from one setting to the next and the arrows change the choice within a row; among the themes, ↓ and ↑ also go from one row to the next.
@@ -156,12 +157,13 @@ With the keyboard, Tab goes from one setting to the next and the arrows change t
 | --- | --- | --- |
 | Theme | **Zotero's Own**, or one of the twenty-seven themes described below | its colours |
 | Typeface | **Zotero's Own**, or a reading typeface installed on the computer | its typeface |
-| Line Length | Short (about 55 characters), **Medium** (about 68), Long (about 88), Whole Width | the whole width |
+| Line Length | Short (about 57 characters), **Medium** (about 70), Long (about 88), Whole Width | the whole width |
 | Margins | Small, **Medium**, Large, Very Large | medium |
 | Line Spacing | Tight (1.35), **Normal** (1.5), Open (1.7), Very Open (1.9) | normal |
 | Paragraphs | Close Together, **Normal**, Spaced Out | normal |
 | Formatting Toolbar | **Always**, On Selection, Hidden | always shown |
 | Tags and Links Under the Note | **shown**, or hidden | shown |
+| Also for Zotero's Other Notes | ticked, or **unticked** | its own page |
 
 Only one starting value departs from Zotero: lines are of medium length, in a column in the middle of the pane, instead of running across its whole width. Typographers hold 45 to 75 characters a line to be comfortable, and 66 the ideal (R. Bringhurst, *The Elements of Typographic Style*). "Whole Width" gives Zotero's page back; "Reset the Page" returns to the starting values.
 
@@ -244,7 +246,21 @@ Without the toolbar, Zotero's shortcuts work as before: ⌘B for bold, ⌘I for 
 
 ![A note without the formatting toolbar: the text starts at the top of the pane](docs/images/explorer-sans-barre.png)
 
-These settings only hold for the note open in the explorer. The notes open elsewhere in Zotero keep their page and their toolbar, and the content of notes does not change: nothing is written in the note. Larger text widens the column to match.
+**Also for Zotero's Other Notes.** Ticked, this box gives the same page to the notes Zotero shows itself, outside the explorer: the note of the right-hand pane in the library, a note open in a tab or a window of its own, a note pinned beside a document being read. It is unticked to start with.
+
+- **What applies**: the theme, the typeface, the line length, the margins, the line spacing and the space between paragraphs. The theme colours the page, the formatting toolbar and the block of tags under the note; the rest of the window keeps Zotero's colours.
+- **What stays the explorer's own**: whether the formatting toolbar and the block under the note are shown, and the size of the text. Elsewhere Zotero shows them as usual.
+- **In a narrow pane** (less than 560 px wide), the Large and Larger margins give way to the small ones, so that a line is not reduced to a few words.
+- **At once, and nothing kept**: a setting changed in the panel applies to every open note. With the box unticked, or the plugin disabled or removed, these notes are back on Zotero's page.
+- "Reset the Page" leaves this box alone.
+
+![A note open in a Zotero tab of its own, in the Sepia theme and the Palatino typeface chosen in ZotNV](docs/images/explorer-ailleurs.png)
+
+![The same note in the right-hand pane of the library: the page, the formatting toolbar and the block of tags take the theme, the rest of the window keeps Zotero's colours](docs/images/explorer-ailleurs-volet.png)
+
+Without this box, the settings of the page only hold for the note open in the explorer. In every case the content of notes does not change: nothing is written in the note.
+
+**Width of the column.** The line length is counted in times the size of the text (26, 31 and 40), not in characters of the typeface: the column therefore keeps the same width from one typeface to another (434 px with medium lines, for a text of 14 px), and widens to match when the text is made larger. Reading typefaces fit about the same number of characters in it; a fixed-width typeface such as Menlo fits a quarter fewer.
 
 The panel takes the colours of the theme chosen; with none, it follows Zotero's theme, light or dark.
 
@@ -381,6 +397,7 @@ The runner has only been tried on macOS. It is the quickest way to know whether 
 | `search.js` | search, filters, close spellings, ranking, excerpts and highlights |
 | `highlight.js` | highlights and links in the open note |
 | `page.js` | page of the open note: themes and the colours made from them, typefaces, line length, margins, spacing, formatting toolbar, block under the note |
+| `elsewhere.js` | the same page for Zotero's other note editors: the pane, the tab and the window of a note |
 | `panel.js` | the "Note Page" panel: its tiles, its list of typefaces, its rows of drawings, its keyboard |
 | `markdown.js` | copying a note as Markdown, converting Markdown to formatted text |
 | `store.js` | in-memory copy of the notes, kept up to date by Zotero's notifications |

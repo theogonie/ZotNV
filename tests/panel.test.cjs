@@ -411,11 +411,11 @@ test("in a row the arrows move to another choice and choose it; Tab goes from on
   // Tab: the choice in force of each group, then the other controls, and round again.
   radio("theme", "paper").focus();
   let stops = [];
-  for (let step = 0; step < 13; step++) {
+  for (let step = 0; step < 14; step++) {
     assert.equal(press("Tab").defaultPrevented, true);
     stops.push(focused().getAttribute("data-value") ?? focused().getAttribute("class"));
   }
-  assert.deepEqual(stops, ["", "znx-step", "znx-zoom-value", "znx-step", "full", "medium", "normal", "normal", "shown", "znx-panel-box", "znx-panel-reset", "paper", ""]);
+  assert.deepEqual(stops, ["", "znx-step", "znx-zoom-value", "znx-step", "full", "medium", "normal", "normal", "shown", "znx-panel-box", "znx-panel-box", "znx-panel-reset", "paper", ""]);
   // Shift-Tab: the other way, from the first to the last.
   radio("theme", "paper").focus();
   press("Tab", { shiftKey: true });
@@ -638,8 +638,14 @@ test("for a toolbar that shows over a selection, the selection is watched in the
   kept.frame.contentWindow.getSelection = () => { throw new Error("no selection here"); };
   fresh.get("selectionchange")();
   assert.equal(kept.Zotero.errors.length, 1);
-  // The tab closes: nothing is left in the frame.
+  // The selection changes in a document that is being taken away, its element already gone: nothing to mark, no error.
   kept.frame.contentWindow.getSelection = () => ({ isCollapsed: false, anchorNode: { nodeType: 3, parentElement: { closest: () => ({}) } } });
+  let element = again.documentElement;
+  again.documentElement = null;
+  fresh.get("selectionchange")();
+  again.documentElement = element;
+  assert.equal(kept.Zotero.errors.length, 1, "nothing more is logged");
+  // The tab closes: nothing is left in the frame.
   fresh.get("selectionchange")();
   assert.equal(again.documentElement.hasAttribute("znx-selection"), true);
   kept.tabs.close(kept.explorer.tab.id);
@@ -652,15 +658,44 @@ test("for a toolbar that shows over a selection, the selection is watched in the
   assert.equal(Zotero.errors.length, 0);
 });
 
+test("a second box gives the page to Zotero's other notes; it follows its preference and is not part of the reset", async () => {
+  let { Zotero, explorer, panel, click, radio } = await opened();
+  let node = panel(), boxes = node.querySelectorAll(".znx-panel-box"), reset = node.querySelector(".znx-panel-reset");
+  assert.equal(boxes.length, 2);
+  let [footer, elsewhere] = boxes;
+  assert.deepEqual(node.querySelectorAll(".znx-panel-check").map(label => label.textContent), ["Marqueurs et liens sous la note", "Aussi pour les autres notes de Zotero"]);
+  assert.match(node.querySelectorAll(".znx-panel-check")[1].getAttribute("title"), /volet/);
+  assert.deepEqual([footer.checked, elsewhere.checked, explorer.elsewhere], [true, false, false]);
+  // Ticked: the preference is written, and the page of the explorer's own note is not touched.
+  elsewhere.checked = true;
+  elsewhere.dispatchEvent({ type: "change" });
+  assert.equal(Zotero.Prefs.get("noteExplorer.pageElsewhere"), true);
+  assert.equal(explorer.elsewhere, true);
+  assert.equal(reset.disabled, true, "it is no setting of the page");
+  // Changed elsewhere (another window, the configuration editor): the box follows.
+  Zotero.Prefs.set("noteExplorer.pageElsewhere", false);
+  assert.equal(elsewhere.checked, false);
+  Zotero.Prefs.set("noteExplorer.pageElsewhere", true);
+  assert.equal(elsewhere.checked, true);
+  // The reset of the page leaves it as it is.
+  click(radio("theme", "peach"));
+  click(reset);
+  assert.equal(Zotero.Prefs.get("noteExplorer.pageElsewhere"), true);
+  assert.equal(elsewhere.checked, true);
+  assert.equal(NotePage.ALL.includes("elsewhere"), false);
+  assert.equal(Zotero.errors.length, 0);
+});
+
 test("every text of the panel is written in both languages, and the package holds the panel", () => {
   for (let language of ["en", "fr"]) {
     let strings = NoteExplorerStrings[language];
-    let keys = ["page", "pageOpen", "page.zoom", "page.zoom.value", "page.zoom.smaller", "page.zoom.larger", "page.zoom.reset", "page.toolbar", "page.theme.contrast",
+    let keys = ["page", "pageOpen", "page.zoom", "page.zoom.value", "page.zoom.smaller", "page.zoom.larger", "page.zoom.reset", "page.toolbar", "page.theme.contrast", "page.footer", "page.elsewhere", "page.elsewhere.title",
       ...NotePage.CHOICES.toolbar.map(value => "page.toolbar." + value)];
     for (let name of keys) assert.ok(strings[name], `${language} ${name}`);
     assert.ok(strings.pageOpen.startsWith(strings.page) && strings.pageOpen.endsWith("…"), language);
   }
   assert.ok(fs.readFileSync(path.join(ROOT, "scripts", "build.py"), "utf8").includes('"panel.js"'));
-  assert.ok(/"page\.js", "panel\.js", "explorer\.js"\]/.test(fs.readFileSync(path.join(ROOT, "bootstrap.js"), "utf8")), "loaded after the page it sets and before the explorer that makes it");
+  assert.ok(fs.readFileSync(path.join(ROOT, "scripts", "build.py"), "utf8").includes('"elsewhere.js"'));
+  assert.ok(/"page\.js", "elsewhere\.js", "panel\.js", "explorer\.js"\]/.test(fs.readFileSync(path.join(ROOT, "bootstrap.js"), "utf8")), "loaded after the page it sets and before the explorer that makes it");
   assert.ok(fs.readFileSync(path.join(ROOT, "panel.js"), "utf8").startsWith("/* SPDX-License-Identifier: AGPL-3.0-or-later */"));
 });

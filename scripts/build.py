@@ -14,6 +14,7 @@ RUNTIME_FILES = (
     "bootstrap.js",
     "content/notes.js",
     "content/notes.xhtml",
+    "elsewhere.js",
     "explorer.css",
     "explorer.js",
     "highlight.js",

@@ -621,6 +621,13 @@ function createServices(Zotero, alerts = []) {
   let Services = {
     prompt: { confirm: () => true, alert: (window, title, text) => alerts.push(text) },
     startup: { shuttingDown: false },
+    // Every window of the application, for what looks through them all: Services.wm.windows.
+    wm: { windows: [], getEnumerator: () => Services.wm.windows },
+    obs: {
+      topics: new Map(),
+      addObserver(observer, topic) { this.topics.set(topic, observer); },
+      removeObserver(observer, topic) { this.topics.delete(topic); }
+    },
     ww: {
       opened: [],
       openWindow(parent, url, name, features, io) {
@@ -659,7 +666,7 @@ function createFiles(Zotero) {
   };
 }
 
-function loadPlugin(Zotero, files = ["strings.js", "search.js", "markdown.js", "store.js", "highlight.js", "page.js", "panel.js", "explorer.js"]) {
+function loadPlugin(Zotero, files = ["strings.js", "search.js", "markdown.js", "store.js", "highlight.js", "page.js", "elsewhere.js", "panel.js", "explorer.js"]) {
   let scope = vm.createContext({ Zotero, Services: createServices(Zotero), console, ...createFiles(Zotero) });
   for (let file of files) vm.runInContext(fs.readFileSync(path.join(ROOT, file), "utf8"), scope, { filename: file });
   return scope;
